@@ -154,9 +154,9 @@ export default function MyGroupsPage() {
           </div>
           <Skeleton className="h-4 w-64 mt-2" />
         </div>
-        <div className="flex gap-3">
-          <Skeleton className="h-11 w-36 rounded-2xl" />
-          <Skeleton className="h-11 w-36 rounded-2xl" />
+        <div className="flex flex-col gap-2.5">
+          <Skeleton className="h-12 w-full rounded-2xl" />
+          <Skeleton className="h-12 w-full rounded-2xl" />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-card border border-border/50 rounded-3xl p-8 space-y-4">
@@ -243,12 +243,13 @@ export default function MyGroupsPage() {
         </p>
       </div>
 
-      {/* Group Tabs Bar */}
+      {/* Group Tabs List */}
       <div className="space-y-2">
         <div
           role="tablist"
+          aria-orientation="vertical"
           aria-label={t("student.myGroups.pageTitle")}
-          className="flex items-center gap-2.5 overflow-x-auto scrollbar-none pb-2 pt-1 -mx-1 px-1"
+          className="flex flex-col gap-2.5"
         >
           {groups.map((group) => {
             const isSelected = group.id === activeGroupId;
@@ -263,9 +264,9 @@ export default function MyGroupsPage() {
                 aria-controls={`group-panel-${group.id}`}
                 onClick={() => setSelectedGroupId(group.id)}
                 className={cn(
-                  "group relative flex items-center gap-2.5 px-5 py-3 rounded-2xl font-bold text-sm transition-all duration-300 whitespace-nowrap cursor-pointer select-none",
+                  "group relative flex w-full items-center gap-3 px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl font-bold text-sm text-start transition-all duration-200 cursor-pointer select-none min-h-[44px]",
                   isSelected
-                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/25 scale-[1.01]"
+                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
                     : "bg-card border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40 hover:border-border"
                 )}
               >
@@ -275,12 +276,14 @@ export default function MyGroupsPage() {
                     isSelected ? "text-primary-foreground" : "text-muted-foreground group-hover:text-primary"
                   )}
                 />
-                <span>{group.name}</span>
+                <span className="flex-1 min-w-0 break-words leading-snug">
+                  {group.name}
+                </span>
 
                 {group.has_tamam && isCompleted && (
                   <span
                     className={cn(
-                      "w-2 h-2 rounded-full shrink-0 transition-colors",
+                      "w-2.5 h-2.5 rounded-full shrink-0 transition-colors",
                       isSelected ? "bg-success-300" : "bg-success-500"
                     )}
                     title={t("student.statusCompleted")}
