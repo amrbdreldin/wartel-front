@@ -123,6 +123,18 @@ export function useResetPasswordRequestMutation() {
   });
 }
 
+// ─── Reset password via Telegram ─────────────────────────────
+export function useResetPasswordTelegramMutation() {
+  const lang = useLocale() as Locale;
+  return useMutation({
+    mutationFn: (phone: string) =>
+      authService.resetPasswordViaTelegram(phone, {
+        lang,
+        config: { skipGlobalToast: true } as any,
+      }),
+  });
+}
+
 // ─── Reactivation request (terminated user) ──────────────────
 export function useReactivationRequestMutation() {
   const lang = useLocale() as Locale;

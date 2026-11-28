@@ -100,6 +100,11 @@ export interface ResetPasswordRequestResponse {
   request_id: number;
 }
 
+export interface ResetPasswordTelegramResponse {
+  telegram_linked: boolean;
+  telegram_tracking_url?: string | null;
+}
+
 export interface RegisterRequest {
   full_name: string;
   age: number;

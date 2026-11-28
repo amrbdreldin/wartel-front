@@ -6,6 +6,7 @@ import type {
   RefreshTokenResponse,
   InitiatePasswordResetResponse,
   ResetPasswordRequestResponse,
+  ResetPasswordTelegramResponse,
   User,
   RegisterDataResponse,
   EnrollmentSubmitResponse,
@@ -104,6 +105,13 @@ export const authService = {
   resetPasswordRequest: (phone: string, options?: ApiCallOptions) =>
     apiPost<ApiResponse<ResetPasswordRequestResponse>>(
       `${AUTH_URL}/reset-password-request`,
+      { phone },
+      options
+    ),
+
+  resetPasswordViaTelegram: (phone: string, options?: ApiCallOptions) =>
+    apiPost<ApiResponse<ResetPasswordTelegramResponse>>(
+      `${AUTH_URL}/reset-password-telegram`,
       { phone },
       options
     ),
