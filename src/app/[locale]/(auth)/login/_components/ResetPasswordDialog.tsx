@@ -64,6 +64,36 @@ export function ResetPasswordDialog({ open, onOpenChange }: ResetPasswordDialogP
       .required(t("validation.required")),
   });
 
+  const localizeBackendMessage = (message?: string): string | undefined => {
+    if (!message) return undefined;
+    const trimmed = message.trim();
+    const messageMap: Record<string, string> = {
+      "A new password has been generated and sent to your Telegram account successfully":
+        t("auth.resetPasswordTelegramSuccessToast"),
+      "You need to activate the Telegram bot first to receive your new password":
+        t("auth.resetPasswordTelegramRequiredToast"),
+      "Phone number does not exist in the system":
+        t("auth.resetPasswordErrorPhoneNotFound"),
+      "Failed to send the new password via Telegram. Please make sure you have not blocked the bot and try again.":
+        t("auth.resetPasswordErrorTelegramSendFailed"),
+      "An error occurred while resetting your password":
+        t("auth.resetPasswordErrorGeneral"),
+      "Password reset request submitted successfully":
+        t("auth.resetPasswordRequestSuccess"),
+      "Account is suspended":
+        t("auth.resetPasswordErrorAccountSuspended"),
+      "Account is pending approval":
+        t("auth.resetPasswordErrorAccountPending"),
+      "Account is inactive":
+        t("auth.resetPasswordErrorAccountInactive"),
+      "Account is banned":
+        t("auth.resetPasswordErrorAccountBanned"),
+      "Account is not active":
+        t("auth.resetPasswordErrorAccountNotActive"),
+    };
+    return messageMap[trimmed] ?? message;
+  };
+
   const extractErrorMessage = (err: unknown): string => {
     const errorObj = err as {
       response?: { data?: { message?: string; errors?: Record<string, string[]> } };
@@ -73,9 +103,12 @@ export function ResetPasswordDialog({ open, onOpenChange }: ResetPasswordDialogP
     const validationErrors = responseData?.errors;
     if (validationErrors && typeof validationErrors === "object") {
       const firstErr = Object.values(validationErrors).flat()[0];
-      if (firstErr) return String(firstErr);
+      if (firstErr) {
+        const rawErr = String(firstErr);
+        return localizeBackendMessage(rawErr) || rawErr;
+      }
     }
-    return responseData?.message || errorObj.message || t("common.errorOccurred");
+    return localizeBackendMessage(responseData?.message) || t("common.errorOccurred");
   };
 
   // Kept intact for future use (button currently commented out below)
@@ -86,7 +119,7 @@ export function ResetPasswordDialog({ open, onOpenChange }: ResetPasswordDialogP
     setFormError(null);
     resetPasswordRequest(phone, {
       onSuccess: (res) => {
-        const msg = res?.message || t("auth.resetPasswordRequestSuccess");
+        const msg = localizeBackendMessage(res?.message) || t("auth.resetPasswordRequestSuccess");
         setSuccessMessage(msg);
         setStep("success");
         toast.success(msg);
@@ -112,16 +145,13 @@ export function ResetPasswordDialog({ open, onOpenChange }: ResetPasswordDialogP
         if (data && data.telegram_linked === false) {
           setTelegramTrackingUrl(data.telegram_tracking_url ?? null);
           setStep("telegram_required");
-          if (res?.message) {
-            toast.info(res.message);
-          }
+          toast.info(t("auth.resetPasswordTelegramRequiredToast"));
           return;
         }
 
-        const msg = res?.message || t("auth.resetPasswordTelegramSuccessTitle");
-        setSuccessMessage(msg);
+        setSuccessMessage(t("auth.resetPasswordTelegramSuccessTitle"));
         setStep("success");
-        toast.success(msg);
+        toast.success(t("auth.resetPasswordTelegramSuccessToast"));
       },
       onError: (err) => {
         const msg = extractErrorMessage(err);
