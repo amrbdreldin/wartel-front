@@ -48,6 +48,8 @@ export function FloatingWhatsApp({ whatsappNumber }: FloatingWhatsAppProps) {
         title={t("whatsappFloating") || "Contact us on WhatsApp"}
       >
         <svg 
+          width="24"
+          height="24"
           className="w-5 h-5 sm:w-6 sm:h-6 fill-current flex-shrink-0 animate-pulse duration-1000" 
           viewBox="0 0 24 24" 
           xmlns="http://www.w3.org/2000/svg"

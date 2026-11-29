@@ -1,5 +1,4 @@
 import createNextIntlPlugin from "next-intl/plugin";
-import withPWAInit from "@ducanh2912/next-pwa";
 
 // إعدادات البيئة لتجاهل الفحوصات الثقيلة أثناء البناء
 process.env.ESLINT_NO_DEV_ERRORS = "true";
@@ -7,13 +6,6 @@ process.env.NEXT_DISABLE_ESLINT = "true";
 process.env.NEXT_IGNORE_TYPE_CHECK = "true";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
-
-const withPWA = withPWAInit({
-  dest: "public",
-  disable: process.env.NODE_ENV === "development",
-  register: true,
-  skipWaiting: true,
-});
 
 const nextConfig = {
   // Enable React strict mode
@@ -41,7 +33,60 @@ const nextConfig = {
     }
     return config;
   },
-  
+
+  // Ensure service workers and web app manifest are never served stale from browser or CDN caches
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value: "no-store",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "no-store",
+          },
+          {
+            key: "Service-Worker-Allowed",
+            value: "/",
+          },
+        ],
+      },
+      {
+        source: "/firebase-messaging-sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          {
+            key: "CDN-Cache-Control",
+            value: "no-store",
+          },
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "no-store",
+          },
+        ],
+      },
+      {
+        source: "/manifest.json",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, must-revalidate",
+          },
+        ],
+      },
+    ];
+  },
+
   // Image optimization
   images: {
     remotePatterns: [
@@ -59,4 +104,4 @@ const nextConfig = {
 };
 
 // التصدير النظيف والمعدل للعمل مع كوليفاي
-export default withNextIntl(withPWA(nextConfig));
+export default withNextIntl(nextConfig);

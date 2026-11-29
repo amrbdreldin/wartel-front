@@ -14,6 +14,7 @@ import TenantThemeProvider from "@/components/providers/TenantThemeProvider";
 import DynamicAnalyticsProvider from "@/components/providers/DynamicAnalyticsProvider";
 import CookieConsentBanner from "@/components/common/CookieConsentBanner";
 import PWAInstallPrompt from "@/components/common/PWAInstallPrompt";
+import ServiceWorkerRegistrar from "@/components/common/ServiceWorkerRegistrar";
 import { FloatingWhatsApp } from "@/components/common/FloatingWhatsApp";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 
@@ -231,6 +232,7 @@ export default async function LocaleLayout({
                 {children}
                 <CookieConsentBanner />
                 <PWAInstallPrompt />
+                <ServiceWorkerRegistrar />
                 <FloatingWhatsApp whatsappNumber={saasConfig.contact_and_support.whatsapp_number || saasConfig.contact_and_support.contact_phone} />
                 <ScrollToTop />
               </DynamicAnalyticsProvider>
