@@ -3,10 +3,12 @@
 import { FaqBrowser } from "@/components/common/FaqBrowser";
 import { useFaqs } from "@/hooks/api/useFaqQueries";
 import { HelpCircle } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 
 export function FaqSection() {
   const t = useTranslations("landing.faq");
+  const locale = useLocale();
   const { data: response, isLoading, isError, refetch } = useFaqs();
 
   // Compact support callout shown under the category list (desktop) and under the panel (mobile)
@@ -15,14 +17,12 @@ export function FaqSection() {
       <HelpCircle className="h-8 w-8 text-primary mx-auto mb-2" />
       <p className="text-foreground font-bold mb-1 text-sm">{t("moreQuestions")}</p>
       <p className="text-xs text-muted-foreground mb-3">{t("supportText")}</p>
-      <a
-        href="https://t.me/+_mhvkTv6CH44MWFk"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="px-5 py-2 bg-background text-primary font-bold border border-primary/20 rounded-full hover:bg-primary hover:text-white transition-colors inline-block text-xs"
+      <Link
+        href={`/${locale}/contact-us`}
+        className="inline-flex items-center justify-center min-h-[40px] px-5 py-2 bg-background text-primary font-bold border border-primary/20 rounded-full hover:bg-primary hover:text-white transition-colors text-xs"
       >
         {t("contactBtn")}
-      </a>
+      </Link>
     </div>
   );
 
