@@ -5,6 +5,7 @@ export interface GlobalNotification {
   id: number;
   message_body: string;
   created_at: string;
+  group_name?: string | null;
   image_url?: string | null;
   url?: string | null;
 }

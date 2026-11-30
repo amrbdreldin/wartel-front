@@ -171,7 +171,7 @@ export function SessionRosterTable({
               <th className="px-2 py-3.5 text-center">{t("subjectExam")}</th>
               <th className="px-2 py-3.5 text-center">{t("loginTime")}</th>
               <th className="px-2 py-3.5 text-center min-w-[270px]">{t("finalDecision")}</th>
-              {hasPoints && <th className="px-2 py-3.5 text-center min-w-[90px]">{t("scoreLabel")}</th>}
+              {hasPoints && <th className="px-2 py-3.5 text-center min-w-[90px]">{t("scoreLabel")} / {maxScore}</th>}
               <th className="px-3 py-3.5 text-start min-w-[140px]">{t("additionalNotes")}</th>
               <th className="px-3 py-3.5 text-start min-w-[160px]">{t("privateNote")}</th>
               <th className="px-3 py-3.5 text-center min-w-[110px]">
@@ -274,12 +274,12 @@ export function SessionRosterTable({
                     <td className="px-2 py-3.5 text-center align-middle">
                       <input
                         type="text"
-                        inputMode="numeric"
+                        inputMode="decimal"
                         value={student.score}
                         onChange={(e) => handleScoreChange(student.id, e.target.value)}
-                        placeholder="--"
+                        placeholder={`-- / ${maxScore}`}
                         disabled={locked}
-                        className="w-16 text-center font-black text-sm border border-border/60 rounded-xl py-1 px-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all bg-background mx-auto text-foreground disabled:opacity-60 disabled:cursor-not-allowed shadow-xs"
+                        className="w-20 text-center font-black text-sm border border-border/60 rounded-xl py-1 px-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all bg-background mx-auto text-foreground disabled:opacity-60 disabled:cursor-not-allowed shadow-xs"
                       />
                     </td>
                   )}
@@ -418,13 +418,13 @@ export function SessionRosterTable({
               {/* Score & Notes Inputs */}
               <div className="flex items-center gap-2 pt-0.5">
                 {hasPoints && (
-                  <div className="w-20 shrink-0">
+                  <div className="w-24 shrink-0">
                     <input
                       type="text"
-                      inputMode="numeric"
+                      inputMode="decimal"
                       value={student.score}
                       onChange={(e) => handleScoreChange(student.id, e.target.value)}
-                      placeholder={t("scoreLabel") || "الدرجة"}
+                      placeholder={`${t("scoreLabel") || "الدرجة"} / ${maxScore}`}
                       disabled={locked}
                       className="w-full text-center font-black text-xs border border-border/70 rounded-xl py-2 px-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all bg-background text-foreground disabled:opacity-60 shadow-xs"
                     />

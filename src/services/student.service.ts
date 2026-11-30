@@ -26,6 +26,9 @@ import type {
   AvailableTimeSubmission,
   PeerBuddyRequest,
   StudentPreviousSession,
+  SelfExamOptionsResponse,
+  CreateSelfExamPayload,
+  CreateSelfExamResponse,
 } from "@/types/student.types";
 
 // ============================================================
@@ -134,6 +137,12 @@ export const studentService = {
 
   getExamResult: (examId: string | number, options?: ApiCallOptions) =>
     apiGet<ApiResponse<ExamResultData>>(`${BASE_URL}/exams/${examId}/result`, options).then((r) => r),
+
+  getSelfExamOptions: (options?: ApiCallOptions) =>
+    apiGet<ApiResponse<SelfExamOptionsResponse>>(`${BASE_URL}/self-exams/options`, options).then((r) => r),
+
+  createSelfExam: (data: CreateSelfExamPayload, options?: ApiCallOptions) =>
+    apiPost<ApiResponse<CreateSelfExamResponse>>(`${BASE_URL}/self-exams`, data, options).then((r) => r),
 
   getDetailedProfile: (userId: string | number, options?: ApiCallOptions) =>
     apiGet<ApiResponse<StudentDetailedProfileResponse>>(`${BASE_URL}/${userId}/profile-details`, options).then((r) => r.data),

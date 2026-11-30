@@ -230,6 +230,7 @@ export default function MyGroupsPage() {
         presentStatus={currentTamamGroup?.tamam_card?.status?.presentStatus}
         isStudentChild={isStudentChild}
         hasBuddy={currentTamamGroup?.has_buddy || !!currentTamamGroup?.tamam_card?.buddy?.full_name}
+        isSessionDay={Boolean(currentTamamGroup?.is_session_day || currentTamamGroup?.tamam_card?.is_session_day)}
       />
 
       {/* Page Header */}

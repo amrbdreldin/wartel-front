@@ -32,10 +32,12 @@ interface TeacherGroupStudent {
 }
 
 interface TeacherGroupWithStudents {
-  group_id: number;
+  group_id: number | string;
   name: string;
   students: TeacherGroupStudent[];
-  track?: { name: string };
+  track_id?: number | string;
+  is_track_room?: boolean;
+  track?: { id?: number | string; name: string };
   course?: { name: string };
 }
 
@@ -52,7 +54,7 @@ export default function TeacherMessagesPage() {
   const notifications = useSelector((state: RootState) => selectNotifications(state));
   const unreadChatNotifs = notifications.filter((n) => (n.type as string) === "chat" && !n.is_read);
 
-  const getGroupUnreadCount = (groupId: number) => {
+  const getGroupUnreadCount = (groupId: number | string) => {
     return unreadChatNotifs.filter((n) => {
       const notifGroupId = n.metadata?.groupId;
       return String(notifGroupId) === String(groupId);
@@ -73,9 +75,33 @@ export default function TeacherMessagesPage() {
       try {
         const response = await teacherService.getGroupsWithStudents();
         const list = response || [];
-        setGroups(list);
-        if (list.length > 0) {
-          setActiveGroup(list[0]);
+        const trackMap = new Map<number, { track_id: number; name: string; studentsMap: Map<number, TeacherGroupStudent> }>();
+        list.forEach((g: any) => {
+          const trackId = Number(g.track?.id ?? g.track_id);
+          const trackName = g.track?.name;
+          if (trackId && trackName) {
+            if (!trackMap.has(trackId)) {
+              trackMap.set(trackId, { track_id: trackId, name: trackName, studentsMap: new Map() });
+            }
+            const entry = trackMap.get(trackId)!;
+            (g.students || []).forEach((s: TeacherGroupStudent) => {
+              entry.studentsMap.set(s.student_id, s);
+            });
+          }
+        });
+        const trackRooms: TeacherGroupWithStudents[] = Array.from(trackMap.values()).map((tr) => ({
+          group_id: `track_${tr.track_id}`,
+          name: `${t("trackRoomPrefix")}: ${tr.name}`,
+          is_track_room: true,
+          track_id: tr.track_id,
+          track: { id: tr.track_id, name: tr.name },
+          course: { name: t("trackRoomSubtitle") },
+          students: Array.from(tr.studentsMap.values()),
+        }));
+        const allRooms = [...trackRooms, ...list];
+        setGroups(allRooms);
+        if (allRooms.length > 0) {
+          setActiveGroup(list[0] || allRooms[0]);
         }
       } catch (error) {
         console.error("Error loading teacher groups:", error);
@@ -106,6 +132,7 @@ export default function TeacherMessagesPage() {
             await setDoc(groupRef, {
               groupId: group.group_id,
               groupName: group.name,
+              ...(group.is_track_room && group.track_id ? { roomType: "track", trackId: Number(group.track_id) } : {}),
               teacherId: String(user.id),
               teacherName: user.full_name,
               students: studentsMapped,
@@ -115,6 +142,7 @@ export default function TeacherMessagesPage() {
           } else {
             // Update/upsert the teacher and latest roster information
             await updateDoc(groupRef, {
+              ...(group.is_track_room && group.track_id ? { roomType: "track", trackId: Number(group.track_id) } : {}),
               teacherId: String(user.id),
               teacherName: user.full_name,
               students: studentsMapped,
@@ -206,26 +234,31 @@ export default function TeacherMessagesPage() {
         lastSenderId: String(user.id),
       });
 
-      // C. Broadcast notification items in Firestore for each student in the group
+      // C. Broadcast notification items in Firestore for each student in the group/track (chunked <= 450)
       if (activeGroup.students && activeGroup.students.length > 0) {
-        const batch = writeBatch(db);
+        const notifTitle = activeGroup.is_track_room
+          ? (locale === "ar" ? `رسالة جديدة في ${activeGroup.name}` : `New message in ${activeGroup.name}`)
+          : (locale === "ar" ? `تنبيه من الأستاذ/ة في حلقة ${activeGroup.name}` : `Alert from your teacher in circle ${activeGroup.name}`);
 
-        activeGroup.students.forEach((student) => {
-          const newNotifRef = doc(collection(db, "notifications"));
-          batch.set(newNotifRef, {
-            userId: String(student.student_id),
-            title: locale === "ar" ? `تنبيه من الأستاذ/ة في حلقة ${activeGroup.name}` : `Alert from your teacher in circle ${activeGroup.name}`,
-            message: `${user.full_name}: ${content.substring(0, 50)}${content.length > 50 ? "..." : ""}`,
-            type: "chat",
-            isRead: false,
-            createdAt: serverTimestamp(),
-            metadata: {
-              groupId: activeGroup.group_id,
-            },
+        for (let i = 0; i < activeGroup.students.length; i += 450) {
+          const chunk = activeGroup.students.slice(i, i + 450);
+          const batch = writeBatch(db);
+          chunk.forEach((student) => {
+            const newNotifRef = doc(collection(db, "notifications"));
+            batch.set(newNotifRef, {
+              userId: String(student.student_id),
+              title: notifTitle,
+              message: `${user.full_name}: ${content.substring(0, 50)}${content.length > 50 ? "..." : ""}`,
+              type: "chat",
+              isRead: false,
+              createdAt: serverTimestamp(),
+              metadata: {
+                groupId: activeGroup.group_id,
+              },
+            });
           });
-        });
-
-        await batch.commit();
+          await batch.commit();
+        }
       }
     } catch (error) {
       console.error("Error sending message:", error);

@@ -171,9 +171,27 @@ export function LoginForm() {
                 <CardFooter className="flex-col gap-4 pb-8">
                   {/* Local Form Alerts */}
                   {formError && (
-                    <div className="w-full p-3.5 rounded-xl bg-destructive/10 border border-destructive/25 text-destructive flex items-start gap-2.5 animate-in fade-in slide-in-from-top-2 duration-300">
-                      <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
-                      <span className="font-semibold text-xs leading-normal text-start">{formError}</span>
+                    <div className="w-full p-3.5 rounded-xl bg-destructive/10 border border-destructive/25 text-destructive space-y-2.5 animate-in fade-in slide-in-from-top-2 duration-300">
+                      <div className="flex items-start gap-2.5">
+                        <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+                        <span className="font-semibold text-xs leading-normal text-start">{formError}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-destructive/15">
+                        <button
+                          type="button"
+                          onClick={() => setResetDialogOpen(true)}
+                          className="min-h-[36px] px-2.5 py-1 rounded-lg bg-background/80 hover:bg-background text-primary text-[11px] font-bold border border-primary/20 transition-colors cursor-pointer"
+                        >
+                          {t("auth.forgotPassword")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setReactivationDialogOpen(true)}
+                          className="min-h-[36px] px-2.5 py-1 rounded-lg bg-background/80 hover:bg-background text-foreground text-[11px] font-bold border border-border transition-colors cursor-pointer"
+                        >
+                          {t("auth.reactivationBannerBtn")}
+                        </button>
+                      </div>
                     </div>
                   )}
                   {formSuccess && (

@@ -81,6 +81,7 @@ export function TamamStatsCard({
       (activeTargetGroup.has_buddy as any) !== "0"
     );
     const hasBuddyFeature = isBuddyGroup || hasAssignedBuddy;
+    const isSessionDay = Boolean(activeTargetGroup.is_session_day || groupTamam?.is_session_day);
 
     return (
       <div className="bg-card rounded-3xl p-6 border border-border/50 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.05)] dark:hover:shadow-[0_20px_40px_rgb(0,0,0,0.25)] transition-all duration-500 group flex flex-col h-fit relative overflow-hidden">
@@ -236,6 +237,14 @@ export function TamamStatsCard({
 
           {/* Tamam Status & Action */}
           {activeTargetGroup.has_tamam ? (
+            isSessionDay ? (
+              <div className="p-3 bg-primary/5 border border-primary/20 rounded-2xl text-center space-y-1">
+                <p className="text-xs font-extrabold text-primary flex items-center justify-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t("student.noTamamOnSessionDay")}</span>
+                </p>
+              </div>
+            ) : (
             <div className="space-y-2 pt-1">
               {isTamamRecorded && (
                 <div className="w-full py-2.5 text-center rounded-2xl font-extrabold text-xs border flex items-center justify-center gap-2 shadow-xs transition-all duration-300 bg-success-500/10 text-success-600 dark:text-success-400 border-success-500/20">
@@ -250,13 +259,14 @@ export function TamamStatsCard({
                 <button
                   type="button"
                   onClick={() => onShowTamamModal(activeTargetGroup)}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary/80 text-white text-center font-extrabold transition-all duration-300 flex items-center justify-center gap-2 shadow-md hover:from-primary/80 hover:to-primary hover:-translate-y-0.5 active:translate-y-0 cursor-pointer text-xs"
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary/80 text-white text-center font-extrabold transition-all duration-300 flex items-center justify-center gap-2 shadow-md hover:from-primary/80 hover:to-primary hover:-translate-y-0.5 active:translate-y-0 cursor-pointer text-xs min-h-[44px]"
                 >
                   <UserCheck className="w-4 h-4" />
                   <span>{t("student.recordTamam")}</span>
                 </button>
               )}
             </div>
+            )
           ) : (
             <div className="p-3 bg-muted/20 border border-border/30 rounded-2xl text-center">
               <p className="text-xs font-bold text-muted-foreground">

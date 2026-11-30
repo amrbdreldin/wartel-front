@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertCircle, Bell, ExternalLink, ImageIcon, ZoomIn } from "lucide-react";
+import { AlertCircle, Bell, ExternalLink, ImageIcon, Users, ZoomIn } from "lucide-react";
 import { useGlobalNotifications, type GlobalNotification } from "@/hooks/api/useGlobalNotifications";
 import { NotificationImageModal } from "@/components/common/NotificationImageModal";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -73,6 +73,12 @@ export function GlobalNotificationsPage() {
                 <Bell className="w-5 h-5" />
               </div>
               <div className="flex-1 min-w-0 space-y-2">
+                {notif.group_name && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 max-w-full">
+                    <Users className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{notif.group_name}</span>
+                  </span>
+                )}
                 {notif.message_body?.trim() ? (
                   <p className="text-sm md:text-base font-semibold text-foreground leading-relaxed break-words whitespace-pre-line">
                     {notif.message_body}

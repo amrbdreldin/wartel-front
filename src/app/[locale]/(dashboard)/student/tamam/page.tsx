@@ -2,7 +2,7 @@
 
 import { studentService } from "@/services/student.service";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Users, Lock } from "lucide-react";
+import { CheckCircle2, Users, Lock, Calendar } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -49,6 +49,7 @@ export default function TamamSystemPage() {
 
   const tamamCard = activeGroup?.tamam_card || dashboardData?.data?.tamam_card;
   const buddy = tamamCard?.buddy;
+  const isSessionDay = Boolean(activeGroup?.is_session_day || tamamCard?.is_session_day);
 
   const presentStatus = tamamCard?.status?.presentStatus;
   const pastStatus = tamamCard?.status?.pastStatus;
@@ -197,8 +198,9 @@ export default function TamamSystemPage() {
       {groups.length > 1 && (
         <div
           role="tablist"
+          aria-orientation="vertical"
           aria-label={t("student.myGroups.pageTitle")}
-          className="flex items-center gap-2.5 overflow-x-auto scrollbar-none pb-2 pt-1 -mx-1 px-1"
+          className="flex flex-col gap-2.5"
         >
           {groups.map((group) => {
             const isSelected = group.id === activeGroupId;
@@ -216,9 +218,9 @@ export default function TamamSystemPage() {
                 aria-controls={`tamam-group-panel-${group.id}`}
                 onClick={() => setSelectedGroupId(group.id)}
                 className={cn(
-                  "group relative flex items-center gap-2.5 px-5 py-3 rounded-2xl font-bold text-sm transition-all duration-300 whitespace-nowrap cursor-pointer select-none",
+                  "group relative flex w-full items-center gap-3 px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl font-bold text-sm text-start transition-all duration-200 cursor-pointer select-none min-h-[44px]",
                   isSelected
-                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/25 scale-[1.01]"
+                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
                     : "bg-card border border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40 hover:border-border"
                 )}
               >
@@ -230,12 +232,12 @@ export default function TamamSystemPage() {
                       : "text-muted-foreground group-hover:text-primary"
                   )}
                 />
-                <span>{group.name}</span>
+                <span className="flex-1 min-w-0 break-words leading-snug">{group.name}</span>
 
                 {group.has_tamam && (
                   <span
                     className={cn(
-                      "w-2 h-2 rounded-full shrink-0 transition-colors",
+                      "w-2.5 h-2.5 rounded-full shrink-0 transition-colors",
                       isSelected
                         ? isGroupCompleted
                           ? "bg-emerald-300"
@@ -267,7 +269,22 @@ export default function TamamSystemPage() {
 
         {/* Action Card */}
         <div className={cn(isStudentChild ? "lg:col-span-12" : "lg:col-span-7")}>
-          {(!buddy?.full_name && !isStudentChild) ? (
+          {isSessionDay ? (
+            <div className="bg-card rounded-3xl p-8 border border-border/50 shadow-sm h-full flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[350px]">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+              <div className="relative mb-6">
+                <div className="relative w-20 h-20 bg-primary/10 border border-primary/20 rounded-full flex items-center justify-center text-primary shadow-inner">
+                  <Calendar className="h-10 w-10" />
+                </div>
+              </div>
+              <h4 className="text-xl sm:text-2xl font-bold text-foreground mb-3 tracking-tight">
+                {t("student.noTamamOnSessionDay")}
+              </h4>
+              <p className="text-muted-foreground text-sm max-w-md mx-auto leading-relaxed">
+                {t("student.noTamamOnSessionDayDesc")}
+              </p>
+            </div>
+          ) : (!buddy?.full_name && !isStudentChild) ? (
             <div className="bg-card rounded-3xl p-8 border border-border/50 shadow-sm h-full flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[350px]">
               {/* Glowing decorative background */}
               <div className="absolute top-0 right-0 w-32 h-32 bg-warning-500/10 rounded-full blur-3xl pointer-events-none" />

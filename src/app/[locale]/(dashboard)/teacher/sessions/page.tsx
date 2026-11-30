@@ -189,7 +189,7 @@ export default function TeacherSessionsPage() {
     }
   }
 
-  // 4. Determine if this session has points
+  // 4. Determine if this session has points (or is marked as an exam, always out of 100)
   let hasPoints = false;
   if (dashboardData?.today_sessions) {
     const sessionMatch = dashboardData.today_sessions.find(
@@ -199,6 +199,7 @@ export default function TeacherSessionsPage() {
       hasPoints = true;
     }
   }
+  const showPoints = hasPoints || isExam;
 
   const groupName = resolvedGroupName
     ? (resolvedGroupName === "مجموعة النور" || resolvedGroupName === "Al-Noor Group" ? t("groupNoor") : resolvedGroupName)
@@ -253,7 +254,8 @@ export default function TeacherSessionsPage() {
       const mapped = attendanceRes
         .filter((record) => record && record.student_id != null)
         .map((record) => {
-          const points = Math.round(parseFloat(String(record.points ?? ""))) || 0;
+          const rawPoints = parseFloat(String(record.points ?? ""));
+          const points = Number.isFinite(rawPoints) ? Math.round(rawPoints * 100) / 100 : 0;
           let decision: AttendanceDecision = "present";
           if (record.status_id === "2" || record.status_id === 2 || record.status?.name === "absent") {
             decision = "absent";
@@ -443,7 +445,7 @@ export default function TeacherSessionsPage() {
   }, [roster, isExam, sessionId, locked]);
 
   const handleScoreChange = (id: string, value: string) => {
-    if (value !== "" && (!/^\d*$/.test(value) || parseFloat(value) > MAX_SCORE)) return;
+    if (value !== "" && (!/^\d*\.?\d{0,2}$/.test(value) || parseFloat(value) > MAX_SCORE)) return;
     isUserModified.current = true;
     setRoster((prev) => prev.map((s) => (s.id === id ? { ...s, score: value } : s)));
   };
@@ -493,7 +495,7 @@ export default function TeacherSessionsPage() {
         status_id: statusIdMap[s.decision],
         comment: s.notes || null,
         secret_note: s.secret_note || null,
-        points: hasPoints ? (Math.round(parseFloat(s.score)) || 0) : 0,
+        points: showPoints ? Math.min(MAX_SCORE, Math.max(0, Math.round((parseFloat(s.score) || 0) * 100) / 100)) : 0,
       })),
       is_exam: isExam ? 1 : 0,
     };
@@ -611,7 +613,7 @@ export default function TeacherSessionsPage() {
         isPending={submitAttendanceMutation.isPending}
         maxScore={MAX_SCORE}
         t={t}
-        hasPoints={hasPoints}
+        hasPoints={showPoints}
         isExam={isExam}
         onIsExamChange={handleIsExamChange}
       />

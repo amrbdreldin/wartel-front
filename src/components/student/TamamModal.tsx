@@ -3,7 +3,7 @@
 import { studentService } from "@/services/student.service";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-    AlertCircle, CheckCircle2, Heart, Info, Loader2,
+    AlertCircle, Calendar, CheckCircle2, Heart, Info, Loader2,
     Users, UserCheck, X, Phone
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -22,6 +22,7 @@ interface TamamModalProps {
   presentStatus?: string;
   isStudentChild?: boolean;
   hasBuddy?: boolean;
+  isSessionDay?: boolean;
   groupName?: string;
   groupId?: number | string;
   studentId?: number | string;
@@ -35,6 +36,7 @@ export function TamamModal({
   presentStatus,
   isStudentChild,
   hasBuddy,
+  isSessionDay,
   groupName,
   groupId,
   studentId,
@@ -176,7 +178,24 @@ export function TamamModal({
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-8">
-            {showSuccess ? (
+            {isSessionDay ? (
+                <div className="text-center py-6 sm:py-10 space-y-5">
+                    <div className="w-16 h-16 bg-primary/10 border border-primary/20 rounded-full flex items-center justify-center text-primary mx-auto">
+                        <Calendar className="h-8 w-8" />
+                    </div>
+                    <div className="space-y-2">
+                        <h5 className="text-lg sm:text-xl font-black text-foreground">{t("student.noTamamOnSessionDay")}</h5>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{t("student.noTamamOnSessionDayDesc")}</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={handleClose}
+                        className="px-8 py-3 rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-all min-h-[44px]"
+                    >
+                        {t("common.close")}
+                    </button>
+                </div>
+            ) : showSuccess ? (
                 <div className="animate-in zoom-in-95 fade-in duration-400 text-center py-6 sm:py-10 space-y-6">
                     <div className="relative">
                         <div className="absolute inset-0 bg-success-500 blur-3xl opacity-20 animate-pulse" />

@@ -99,6 +99,16 @@ export default function WarningsPage() {
       },
     },
     {
+      key: "group_name",
+      header: t("warningsTable.group"),
+      sortable: true,
+      render: (warning: any) => (
+        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-primary/10 text-primary border border-primary/20">
+          {warning.group_name || "—"}
+        </span>
+      ),
+    },
+    {
       key: "reason_name",
       header: t("warningsTable.reason"),
       sortable: true,
@@ -219,7 +229,7 @@ export default function WarningsPage() {
           }
           pageSize={5}
           searchable
-          searchKeys={["reason_name", "level_name"]}
+          searchKeys={["reason_name", "level_name", "group_name"]}
           searchPlaceholder={t("common.search")}
         />
       )}

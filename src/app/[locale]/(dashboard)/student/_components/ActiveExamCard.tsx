@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardCheck, Calendar, ArrowLeft, ArrowRight } from "lucide-react";
+import { ClipboardCheck, Calendar, ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -33,15 +33,30 @@ export function ActiveExamCard({ nextExam, locale }: ActiveExamCardProps) {
       {/* Exam Details Layout or Empty State */}
       {exams.length > 0 ? (
         <div className="flex-1 overflow-y-auto pr-1 my-3 space-y-3 max-h-[220px] custom-scrollbar">
-          {exams.map((exam) => (
+          {exams.map((exam) => {
+            const isSelfExam = Boolean(exam.is_self_exam);
+            return (
             <Link
               key={exam.id}
               href={`/${locale}/student/exams/${exam.id}`}
-              className="bg-muted/40 border border-border/20 rounded-2xl p-4 space-y-3 block hover:bg-primary/5 hover:border-primary/20 transition-all duration-300 group/item"
+              className={cn(
+                "rounded-2xl p-4 space-y-3 block transition-all duration-300 group/item border",
+                isSelfExam
+                  ? "bg-violet-500/5 border-violet-500/30 hover:bg-violet-500/10 hover:border-violet-500/50"
+                  : "bg-muted/40 border-border/20 hover:bg-primary/5 hover:border-primary/20"
+              )}
             >
-              <h4 className="font-bold text-sm text-foreground leading-snug line-clamp-2 group-hover/item:text-primary transition-colors duration-200">
-                {exam.title}
-              </h4>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-bold text-sm text-foreground leading-snug line-clamp-2 group-hover/item:text-primary transition-colors duration-200">
+                  {exam.title}
+                </h4>
+                {isSelfExam && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30 shrink-0">
+                    <Sparkles className="w-3 h-3 shrink-0" />
+                    <span>{t("student.selfExamBadge")}</span>
+                  </span>
+                )}
+              </div>
               
               {/* Date From & Date To */}
               <div className="space-y-2 pt-2 border-t border-border/10">
@@ -71,7 +86,8 @@ export function ActiveExamCard({ nextExam, locale }: ActiveExamCardProps) {
                 )}
               </div>
             </Link>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <>

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ShieldCheck, ArrowLeft, ArrowRight, Calendar, AlertCircle } from "lucide-react";
+import { AlertTriangle, ShieldCheck, ArrowLeft, ArrowRight, Calendar, AlertCircle, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useStudentWarnings } from "@/hooks/api/useStudentQueries";
@@ -127,6 +127,7 @@ export function WarningsCard({ alerts = [], locale }: WarningsCardProps) {
             const hasCustomTitle = Boolean(alert.title && alert.title.trim());
             const displayTitle = hasCustomTitle ? alert.title!.trim() : (reasonName || levelName);
             const showReason = hasCustomTitle && Boolean(reasonName) && reasonName !== displayTitle;
+            const groupName = alert.group_name || matched?.group_name;
 
             return (
               <div 
@@ -148,6 +149,13 @@ export function WarningsCard({ alerts = [], locale }: WarningsCardProps) {
                 <p className="font-extrabold text-xs text-foreground leading-snug line-clamp-2 break-words" title={displayTitle}>
                   {displayTitle}
                 </p>
+
+                {groupName && (
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-primary min-w-0">
+                    <Users className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{groupName}</span>
+                  </div>
+                )}
 
                 {/* Separate reason if title was custom and reason is known */}
                 {showReason && (

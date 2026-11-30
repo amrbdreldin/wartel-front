@@ -29,10 +29,13 @@ import { selectNotifications } from "@/store/slices/notificationSlice";
 import type { RootState } from "@/store";
 
 interface GroupChatMetadata {
-  group_id: number;
+  group_id: number | string;
   group_name: string;
   is_active: string;
   teacher_id?: string | number | null;
+  is_track_room?: boolean;
+  track_id?: number | null;
+  track_name?: string | null;
 }
 
 export default function MessagesPage() {
@@ -47,7 +50,7 @@ export default function MessagesPage() {
   const notifications = useSelector((state: RootState) => selectNotifications(state));
   const unreadChatNotifs = notifications.filter((n) => (n.type as string) === "chat" && !n.is_read);
 
-  const getGroupUnreadCount = (groupId: number) => {
+  const getGroupUnreadCount = (groupId: number | string) => {
     return unreadChatNotifs.filter((n) => {
       const notifGroupId = n.metadata?.groupId;
       return String(notifGroupId) === String(groupId);
@@ -69,9 +72,11 @@ export default function MessagesPage() {
         const response = await studentService.getDetailedProfile(user.id);
         const joinedGroups = response?.joined_groups || [];
 
-        const mappedGroups = joinedGroups.map((g: {
+        const mappedGroups: GroupChatMetadata[] = joinedGroups.map((g: {
           group_id: number;
           group_name: string;
+          track_id?: number | null;
+          track_name?: string | null;
           is_active: string;
           teacher_id?: string | number | null;
           teacher?: { id: number | string };
@@ -80,13 +85,30 @@ export default function MessagesPage() {
         }) => ({
           group_id: g.group_id,
           group_name: g.group_name,
+          track_id: g.track_id ?? null,
+          track_name: g.track_name ?? null,
           is_active: g.is_active,
           teacher_id: g.teacher_id || g.teacher?.id || g.teacher_details?.id || g.group?.teacher_id || null,
         }));
 
-        setGroups(mappedGroups);
-        if (mappedGroups.length > 0) {
-          setActiveGroup(mappedGroups[0]);
+        const trackRoomsMap = new Map<number, GroupChatMetadata>();
+        mappedGroups.forEach((g) => {
+          if (g.track_id && g.track_name && !trackRoomsMap.has(g.track_id)) {
+            trackRoomsMap.set(g.track_id, {
+              group_id: `track_${g.track_id}`,
+              group_name: `${t("trackRoomPrefix")}: ${g.track_name}`,
+              is_active: "1",
+              is_track_room: true,
+              track_id: g.track_id,
+              track_name: g.track_name,
+            });
+          }
+        });
+
+        const allRooms = [...Array.from(trackRoomsMap.values()), ...mappedGroups];
+        setGroups(allRooms);
+        if (allRooms.length > 0) {
+          setActiveGroup(mappedGroups[0] || allRooms[0]);
         }
       } catch (error) {
         console.error("Error loading student groups:", error);
@@ -110,16 +132,21 @@ export default function MessagesPage() {
         const studentInfo = { id: String(user.id), name: user.full_name };
 
         const baseGroupData: {
-          groupId: number;
+          groupId: number | string;
           groupName: string;
           lastMessage: string;
           lastMessageAt: FieldValue;
           teacherId?: string;
+          roomType?: string;
+          trackId?: number;
         } = {
           groupId: group_id,
           groupName: group_name,
           lastMessage: "",
           lastMessageAt: serverTimestamp(),
+          ...(activeGroup.is_track_room && activeGroup.track_id
+            ? { roomType: "track", trackId: Number(activeGroup.track_id) }
+            : {}),
         };
 
         if (teacher_id) {
@@ -234,38 +261,34 @@ export default function MessagesPage() {
         lastSenderId: String(user.id),
       });
 
-      // C. Trigger real-time Notification in Firestore for Teacher & other Students
+      // C. Trigger real-time Notification in Firestore for Teacher & other Students (chunked <= 450)
       const groupSnap = await getDoc(groupRef);
       if (groupSnap.exists()) {
         const data = groupSnap.data();
-        const targetTeacherId = data.teacherId || activeGroup.teacher_id;
+        const targetTeacherId = activeGroup.is_track_room ? null : (data.teacherId || activeGroup.teacher_id);
         const students = data.students || [];
+        const notifTitle = activeGroup.is_track_room
+          ? `رسالة جديدة في ${activeGroup.group_name}`
+          : `رسالة جديدة في حلقة ${activeGroup.group_name}`;
 
-        const batch = writeBatch(db);
-
-        // 1. Notify the teacher
+        const recipientUserIds: string[] = [];
         if (targetTeacherId) {
-          const teacherNotifRef = doc(collection(db, "notifications"));
-          batch.set(teacherNotifRef, {
-            userId: String(targetTeacherId),
-            title: `رسالة جديدة في حلقة ${activeGroup.group_name}`,
-            message: `${user.full_name}: ${content.substring(0, 50)}${content.length > 50 ? "..." : ""}`,
-            type: "chat",
-            isRead: false,
-            createdAt: serverTimestamp(),
-            metadata: {
-              groupId: activeGroup.group_id,
-            },
-          });
+          recipientUserIds.push(String(targetTeacherId));
         }
-
-        // 2. Notify other students in the group
         students.forEach((student: { id: string | number; name: string }) => {
           if (String(student.id) !== String(user.id)) {
-            const studentNotifRef = doc(collection(db, "notifications"));
-            batch.set(studentNotifRef, {
-              userId: String(student.id),
-              title: `رسالة جديدة في حلقة ${activeGroup.group_name}`,
+            recipientUserIds.push(String(student.id));
+          }
+        });
+
+        for (let i = 0; i < recipientUserIds.length; i += 450) {
+          const chunk = recipientUserIds.slice(i, i + 450);
+          const batch = writeBatch(db);
+          chunk.forEach((recipientId) => {
+            const notifRef = doc(collection(db, "notifications"));
+            batch.set(notifRef, {
+              userId: recipientId,
+              title: notifTitle,
               message: `${user.full_name}: ${content.substring(0, 50)}${content.length > 50 ? "..." : ""}`,
               type: "chat",
               isRead: false,
@@ -274,10 +297,9 @@ export default function MessagesPage() {
                 groupId: activeGroup.group_id,
               },
             });
-          }
-        });
-
-        await batch.commit();
+          });
+          await batch.commit();
+        }
       }
     } catch (error) {
       console.error("Error sending message:", error);
@@ -323,7 +345,7 @@ export default function MessagesPage() {
                   {activeGroup?.group_name || t("chatTitle")}
                 </span>
                 <span className="text-[9px] text-muted-foreground block truncate">
-                  {t("chatSubtitle")}
+                  {activeGroup?.is_track_room ? t("trackRoomSubtitle") : t("chatSubtitle")}
                 </span>
               </div>
             </div>
@@ -368,7 +390,7 @@ export default function MessagesPage() {
                         {group.group_name}
                       </span>
                       <span className="text-[9px] text-muted-foreground block truncate">
-                        {t("chatSubtitle")}
+                        {group.is_track_room ? t("trackRoomSubtitle") : t("chatSubtitle")}
                       </span>
                     </div>
                     {count > 0 && (
@@ -427,7 +449,7 @@ export default function MessagesPage() {
                   )}
                 </div>
                 <span className="text-[9px] lg:text-[10px] font-medium text-muted-foreground truncate w-full block">
-                  {t("chatSubtitle")}
+                  {group.is_track_room ? t("trackRoomSubtitle") : t("chatSubtitle")}
                 </span>
               </button>
             );
@@ -439,7 +461,7 @@ export default function MessagesPage() {
       <ChatRoom
         groupId={activeGroup?.group_id || ""}
         groupName={activeGroup?.group_name || t("chatTitle")}
-        courseName={t("chatSubtitle")}
+        courseName={activeGroup?.is_track_room ? t("trackRoomSubtitle") : t("chatSubtitle")}
         currentUser={{
           id: user?.id || "",
           full_name: user?.full_name || "",

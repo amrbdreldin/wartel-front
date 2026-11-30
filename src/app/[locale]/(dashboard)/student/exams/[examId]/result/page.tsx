@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { 
   AlertTriangle, ArrowLeft, ArrowRight, Award, Check, CheckCircle2, 
   ChevronLeft, ClipboardCheck, CornerDownLeft, HelpCircle, 
-  Info, MessageSquareQuote, RotateCcw, Trophy, Volume2, TrendingUp, X, XCircle
+  Info, MessageSquareQuote, RotateCcw, Sparkles, Trophy, Volume2, TrendingUp, X, XCircle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -103,10 +103,18 @@ export default function ExamResultPage() {
       {/* Page Header */}
       <div className="pb-6 border-b border-border/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2 flex items-center gap-3">
-            <Trophy className="w-8 h-8 text-accent animate-bounce" />
-            {t("student.examResult") || "نتيجة الاختبار"}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2.5 mb-2">
+            <h2 className="text-2xl md:text-3xl font-black text-foreground flex items-center gap-3">
+              <Trophy className="w-8 h-8 text-accent animate-bounce" />
+              {t("student.examResult") || "نتيجة الاختبار"}
+            </h2>
+            {result.is_self_exam && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>{t("student.selfExamBadge")}</span>
+              </span>
+            )}
+          </div>
           <p className="text-sm text-muted-foreground font-semibold">
             {t("student.examResultTitle", { title: result.exam_title }) || `تفاصيل نتيجة اختبار: ${result.exam_title}`}
           </p>

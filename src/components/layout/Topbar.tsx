@@ -284,6 +284,11 @@ export function Topbar({ onMenuClick, onToggleCollapse }: TopbarProps) {
                           <Bell className="w-4 h-4" />
                         </div>
                         <div className="flex-1 min-w-0 space-y-1.5">
+                          {notif.group_name && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 max-w-full">
+                              <span className="truncate">{notif.group_name}</span>
+                            </span>
+                          )}
                           {notif.message_body?.trim() ? (
                             <p className="text-xs font-bold text-foreground leading-relaxed break-words">
                               {notif.message_body}

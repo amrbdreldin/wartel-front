@@ -1,6 +1,7 @@
 "use client";
 
-import { Trophy, Loader2, Sprout } from "lucide-react";
+import { useState } from "react";
+import { Trophy, Sprout, Sparkles } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "next-intl";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -8,6 +9,7 @@ import { studentService } from "@/services/student.service";
 import { scoreToPercent } from "@/utils/format";
 import { ScoreBanner } from "./_components/ScoreBanner";
 import { ExamList } from "./_components/ExamList";
+import { CreateSelfExamModal } from "./_components/CreateSelfExamModal";
 
 // ============================================================
 // Student Grades & Evaluations Page
@@ -15,6 +17,7 @@ import { ExamList } from "./_components/ExamList";
 
 export default function GradesPage() {
   const t = useTranslations();
+  const [showSelfExamModal, setShowSelfExamModal] = useState(false);
 
   const { data, isLoading: isGradesLoading, isError, error } = useQuery({
     queryKey: ["student-exam-grades"],
@@ -116,13 +119,26 @@ export default function GradesPage() {
 
   return (
     <div className="space-y-10 animate-in fade-in duration-500">
-      
+      <CreateSelfExamModal
+        isOpen={showSelfExamModal}
+        onClose={() => setShowSelfExamModal(false)}
+      />
+
       {/* Page Header */}
-      <div className="pb-6 border-b border-border/50">
-        <h3 className="text-2xl font-bold flex items-center gap-3 text-foreground">
-          <Trophy className="h-7 w-7 text-accent" />
+      <div className="pb-6 border-b border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <h3 className="text-xl sm:text-2xl font-bold flex items-center gap-3 text-foreground">
+          <Trophy className="h-7 w-7 text-accent shrink-0" />
           {t("student.gradesAndEvaluationsRecord")}
         </h3>
+
+        <button
+          type="button"
+          onClick={() => setShowSelfExamModal(true)}
+          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-black text-sm shadow-md shadow-violet-600/20 transition-all cursor-pointer shrink-0"
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>{t("student.createSelfExamBtn")}</span>
+        </button>
       </div>
 
       {examResults.length === 0 ? (
@@ -131,9 +147,17 @@ export default function GradesPage() {
             <Sprout className="h-8 w-8" />
           </div>
           <h4 className="text-lg font-extrabold text-foreground mb-2">{t("student.noExamsTakenYet")}</h4>
-          <p className="text-sm text-muted-foreground max-w-md leading-relaxed">
+          <p className="text-sm text-muted-foreground max-w-md leading-relaxed mb-6">
             {t("student.noExamsTakenYetDesc")}
           </p>
+          <button
+            type="button"
+            onClick={() => setShowSelfExamModal(true)}
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-black text-sm shadow-md shadow-violet-600/20 transition-all cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>{t("student.createSelfExamBtn")}</span>
+          </button>
         </div>
       ) : (
         <div className="pb-16">

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { BookOpen, Calendar, MessageSquareQuote, User } from "lucide-react";
+import { BookOpen, Calendar, MessageSquareQuote, Sparkles, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -28,9 +28,18 @@ export function ExamList({
             const percentage = scoreToPercent(result.score, totalMarks);
             const isFailed = percentage < 50;
             const examId = result.exam?.id;
+            const isSelfExam = Boolean(result.exam?.is_self_exam);
 
             return (
-              <div key={result.exam_result_id} className="bg-card rounded-3xl p-6 md:p-8 border border-border/50 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 mb-6 group relative overflow-hidden">
+              <div
+                key={result.exam_result_id}
+                className={cn(
+                  "bg-card rounded-3xl p-6 md:p-8 border shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 mb-6 group relative overflow-hidden",
+                  isSelfExam
+                    ? "border-violet-500/35 border-s-4 border-s-violet-500"
+                    : "border-border/50"
+                )}
+              >
                 
                 {/* Overlay link to result page */}
                 {examId && (
@@ -57,8 +66,16 @@ export function ExamList({
                         `${percentage.toFixed(0)}%`
                       )}
                     </div>
-                    <div>
-                      <h6 className="font-bold text-lg text-foreground mb-1">{result.exam?.title}</h6>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <h6 className="font-bold text-lg text-foreground">{result.exam?.title}</h6>
+                        {isSelfExam && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30">
+                            <Sparkles className="w-3 h-3 shrink-0" />
+                            <span>{t("student.selfExamBadge")}</span>
+                          </span>
+                        )}
+                      </div>
                       <p className="text-sm text-muted-foreground font-medium flex items-center gap-4 flex-wrap">
                         {result.exam?.course?.name && (
                           <span className="flex items-center gap-1.5" title={t("student.subjectName")}>

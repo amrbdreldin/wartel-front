@@ -142,6 +142,7 @@ export interface ExamDetails {
   title: string;
   description: string | null;
   total_marks?: string | number;
+  is_self_exam?: boolean;
   course: ExamCourseDetails;
 }
 
@@ -196,6 +197,8 @@ export interface StudentLeavesResponseData {
 export interface TamamRecord {
   tamam_id: number;
   pair_id: string | number;
+  group_id?: number | string | null;
+  group_name?: string | null;
   student_id: string | number;
   buddy_id: string;
   buddy_name: string;
@@ -227,6 +230,8 @@ export interface DashboardAlert {
   title?: string;
   type?: "bad" | "good" | string;
   student_id: string | number;
+  group_id?: string | number | null;
+  group_name?: string | null;
   level_id: string | number;
   level_name?: string;
   reason_id: string | number;
@@ -256,6 +261,7 @@ export interface DashboardBuddy {
 
 export interface DashboardTamamCard {
   buddy: DashboardBuddy | null;
+  is_session_day?: boolean;
   status: {
     presentStatus?: string;
     pastStatus?: string;
@@ -275,6 +281,7 @@ export interface StudentDashboardGroup {
   session_days: DashboardSessionDay[];
   has_tamam: boolean;
   has_buddy: boolean;
+  is_session_day?: boolean;
   has_attendance?: boolean;
   is_mandatory?: boolean;
   tamam_card: DashboardTamamCard | null;
@@ -287,6 +294,7 @@ export interface DashboardExam {
   track_id: string;
   course_id: string;
   is_oral: string;
+  is_self_exam?: boolean;
   total_marks: string;
   created_at: string;
   deleted_at: string | null;
@@ -347,7 +355,7 @@ export interface StudentDashboardResponseData {
   tamam_card?: DashboardTamamCard | null;
   last_grade: DashboardLastGrade | null;
   alerts: DashboardAlert[];
-  next_exam: DashboardExam | null;
+  next_exam: DashboardExam | DashboardExam[] | null;
 }
 
 export interface ExamQuestionOption {
@@ -371,6 +379,7 @@ export interface ExamDetails {
   date_from: string;
   date_to: string;
   degree: string;
+  is_self_exam?: boolean;
   questions: ExamQuestion[];
 }
 
@@ -393,9 +402,38 @@ export interface ExamResultQuestion {
 
 export interface ExamResultData {
   exam_title: string;
+  is_self_exam?: boolean;
   total_score: string;
   total_marks: string;
   questions: ExamResultQuestion[];
+}
+
+export interface SelfExamCourseOption {
+  course_id: number;
+  course_name: string;
+  total_questions: number;
+  unanswered_questions_count: number;
+  is_primary_subject: boolean;
+}
+
+export interface SelfExamOptionsResponse {
+  courses: SelfExamCourseOption[];
+  already_answered_count: number;
+}
+
+export interface CreateSelfExamPayload {
+  course_id: number;
+  question_count: number;
+  title?: string;
+}
+
+export interface CreateSelfExamResponse {
+  exam_id: number;
+  title: string;
+  course_name: string;
+  questions_count: number;
+  total_marks: number;
+  is_self_exam: boolean;
 }
 
 export interface StudentProfileDetail {
@@ -433,6 +471,8 @@ export interface ExamDegreeRecord {
 export interface JoinedGroupRecord {
   group_id: number;
   group_name: string;
+  track_id?: number | null;
+  track_name?: string | null;
   is_active: string;
   enrollment_date: string;
   attendance: AttendanceRecord[];
@@ -452,6 +492,8 @@ export interface StudentDetailedProfileResponse {
 export interface WarningListItem {
   id: number;
   student_id: number;
+  group_id?: number | string | null;
+  group_name?: string | null;
   level_id: number;
   level_name: string;
   reason_id: number;
