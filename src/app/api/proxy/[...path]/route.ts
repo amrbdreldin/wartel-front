@@ -55,7 +55,6 @@ const SKIP_REQUEST_HEADERS = new Set([
   "cf-ipcountry",
   "cf-ray",
   "cf-visitor",
-  "x-recaptcha-token", // Omit custom recaptcha token header from upstream call
 ]);
 
 // Headers we do NOT forward back to the client
@@ -66,12 +65,6 @@ const SKIP_RESPONSE_HEADERS = new Set([
   "content-encoding",
   "content-length",
 ]);
-
-// ─── reCAPTCHA verification helper ───────────────────────────
-async function verifyRecaptcha(token: string): Promise<boolean> {
-  // reCAPTCHA bypassed
-  return true;
-}
 
 // ─── Core proxy handler ───────────────────────────────────────
 async function proxyRequest(req: NextRequest, params: { path: string[] }) {
@@ -87,9 +80,6 @@ async function proxyRequest(req: NextRequest, params: { path: string[] }) {
   // Encode each segment individually to properly handle Arabic/Unicode slugs
   // without double-encoding (Next.js decodes path params automatically)
   const encodedPathStr = path.map(segment => encodeURIComponent(segment)).join("/");
-
-  const isLogin = pathStr === "auth/login";
-  const isRegister = pathStr === "enrollment/submit";
 
   // Build target URL, preserving query string
   const search = req.nextUrl.search; // e.g. "?page=1&per_page=10"
@@ -111,108 +101,25 @@ async function proxyRequest(req: NextRequest, params: { path: string[] }) {
     cache: "no-store",
   };
 
-  let recaptchaToken = req.headers.get("x-recaptcha-token") || "";
-  let cleanBodyText = "";
-  let cleanFormData: FormData | null = null;
-
-  // Intercept and parse body early if it is an auth action
-  if (method === "POST" && (isLogin || isRegister)) {
+  // Attach body for mutating methods (forwarding recaptcha_token intact to Laravel)
+  if (method !== "GET" && method !== "DELETE") {
     const contentType = req.headers.get("content-type") ?? "";
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
-      if (!recaptchaToken) {
-        recaptchaToken = (formData.get("recaptcha_token") as string) || "";
-      }
-      
-      // Reconstruct FormData without recaptcha_token so we don't pass it upstream
-      cleanFormData = new FormData();
+      const proxiedFormData = new FormData();
       formData.forEach((value, key) => {
-        if (key !== "recaptcha_token") {
-          if (isFileLike(value)) {
-            cleanFormData!.append(key, value as any, (value as any).name || "blob");
-          } else {
-            cleanFormData!.append(key, value);
-          }
+        if (isFileLike(value)) {
+          proxiedFormData.append(key, value as any, (value as any).name || "blob");
+        } else {
+          proxiedFormData.append(key, value);
         }
       });
+      fetchOptions.body = proxiedFormData;
+      // Let fetch generate its own boundary by stripping the old content-type
+      forwardedHeaders.delete("content-type");
     } else {
       const text = await req.text();
-      cleanBodyText = text;
-      if (text) {
-        try {
-          const bodyJson = JSON.parse(text);
-          if (!recaptchaToken) {
-            recaptchaToken = bodyJson.recaptcha_token || "";
-          }
-          
-          // Delete it from JSON so we don't pass it upstream
-          delete bodyJson.recaptcha_token;
-          cleanBodyText = JSON.stringify(bodyJson);
-        } catch (err) {
-          // Parse error
-        }
-      }
-    }
-
-    // Perform reCAPTCHA verification if no Authorization header exists OR if a recaptcha token is provided.
-    // This handles:
-    // - Public login/register: hasAuth is false -> verification is required.
-    // - Ongoing login modal: hasAuth is true but recaptchaToken is sent -> verification is performed.
-    // - Login as child: hasAuth is true and no recaptchaToken is sent -> verification is skipped.
-    const hasAuth = !!req.headers.get("authorization");
-    const needsVerification = !hasAuth || !!recaptchaToken;
-    if (needsVerification) {
-      const isValid = await verifyRecaptcha(recaptchaToken);
-      if (!isValid) {
-        const acceptLang = req.headers.get("Accept-Language") || "ar";
-        const isArabic = acceptLang.startsWith("ar");
-        const errMsg = isArabic 
-          ? "يرجى تأكيد أنك لست روبوتًا" 
-          : "Please confirm you are not a robot";
-        
-        return NextResponse.json(
-          { 
-            success: false, 
-            message: errMsg,
-            errors: {
-              recaptcha_token: [errMsg]
-            }
-          }, 
-          { status: 400 }
-        );
-      }
-    }
-  }
-
-  // Attach body for mutating methods
-  if (method !== "GET" && method !== "DELETE") {
-    if (isLogin || isRegister) {
-      if (cleanFormData) {
-        fetchOptions.body = cleanFormData;
-        // Let fetch generate its own boundary by stripping the old content-type
-        forwardedHeaders.delete("content-type");
-      } else if (cleanBodyText) {
-        fetchOptions.body = cleanBodyText;
-      }
-    } else {
-      const contentType = req.headers.get("content-type") ?? "";
-      if (contentType.includes("multipart/form-data")) {
-        const formData = await req.formData();
-        const nonAuthCleanFormData = new FormData();
-        formData.forEach((value, key) => {
-          if (isFileLike(value)) {
-            nonAuthCleanFormData.append(key, value as any, (value as any).name || "blob");
-          } else {
-            nonAuthCleanFormData.append(key, value);
-          }
-        });
-        fetchOptions.body = nonAuthCleanFormData;
-        // Let fetch generate its own boundary by stripping the old content-type
-        forwardedHeaders.delete("content-type");
-      } else {
-        const text = await req.text();
-        if (text) fetchOptions.body = text;
-      }
+      if (text) fetchOptions.body = text;
     }
   }
 
