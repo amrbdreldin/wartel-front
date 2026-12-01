@@ -41,6 +41,7 @@ export interface JoinGroupRequest {
   password?: string;
   age?: number | string;
   child_id?: number;
+  recaptcha_token?: string;
   firebase_token?: string;
   sons?: SonRequestItem[];
   audio?: File | null;
@@ -113,6 +114,7 @@ export const groupService = {
       if (data.password) formData.append("password", data.password);
       if (data.age !== undefined && data.age !== "") formData.append("age", String(data.age));
       if (data.child_id !== undefined) formData.append("child_id", String(data.child_id));
+      if (data.recaptcha_token) formData.append("recaptcha_token", data.recaptcha_token);
       if (data.firebase_token) formData.append("firebase_token", data.firebase_token);
       if (data.sons && data.sons.length > 0) {
         data.sons.forEach((son, idx) => {

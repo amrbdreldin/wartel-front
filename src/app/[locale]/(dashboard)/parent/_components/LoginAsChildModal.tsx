@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { GradientBar } from "@/components/ui/gradient-bar";
 import { loginSchema } from "@/utils/validation";
@@ -20,6 +21,7 @@ import { PhoneFormField } from "@/components/forms/PhoneFormField";
 import { CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { loadRecaptchaScript, executeRecaptcha } from "@/utils/recaptcha";
 
 interface ChildInfo {
   id: number;
@@ -48,6 +50,15 @@ export function LoginAsChildModal({
   const { login: handleLoginState } = useAuth();
   const { mutate: login, isPending } = useLoginMutation();
 
+  useEffect(() => {
+    if (isOpen) {
+      const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || "";
+      if (siteKey) {
+        loadRecaptchaScript(siteKey);
+      }
+    }
+  }, [isOpen]);
+
   const getEnrollmentLabel = (type: string) => {
     const normalized = type?.toLowerCase();
     if (normalized === "academy" || normalized === "الأكاديمية" || normalized === "الأكاديميه") return t("academy");
@@ -55,11 +66,18 @@ export function LoginAsChildModal({
     return type;
   };
 
-  const handleSubmit = (
+  const handleSubmit = async (
     values: { phone: string; password: string },
     { setSubmitting }: { setSubmitting: (v: boolean) => void }
   ) => {
-    login(values, {
+    const recaptchaToken = await executeRecaptcha("login");
+
+    login(
+      {
+        ...values,
+        recaptcha_token: recaptchaToken || undefined,
+      },
+      {
       onSuccess: (res) => {
         if (res?.user) {
           handleLoginState({
@@ -84,7 +102,8 @@ export function LoginAsChildModal({
       onSettled: () => {
         setSubmitting(false);
       },
-    });
+    }
+    );
   };
 
   if (!child) return null;

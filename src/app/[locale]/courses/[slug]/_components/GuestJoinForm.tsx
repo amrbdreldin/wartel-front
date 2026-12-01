@@ -138,6 +138,7 @@ export function GuestJoinForm({
     setFormSuccess(null);
 
     const firebaseToken = await requestNotificationToken(t("notifications.blocked_guide"));
+    const recaptchaToken = await executeRecaptcha("join_group");
     const studentRoleId = studentRole ? Number(studentRole.id) : 1;
 
     const payload: JoinGroupRequest = {
@@ -146,6 +147,7 @@ export function GuestJoinForm({
       name: values.name,
       phone: values.phone,
       password: values.password,
+      recaptcha_token: recaptchaToken || undefined,
       firebase_token: firebaseToken || undefined,
       audio: requiresAudio ? recorder.recording?.file : null,
     };

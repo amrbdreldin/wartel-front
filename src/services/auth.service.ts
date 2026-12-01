@@ -57,7 +57,13 @@ export const authService = {
     }),
 
   parentRegister: (
-    data: { mobile: string; password: string; full_name: string; firebase_token?: string },
+    data: {
+      mobile: string;
+      password: string;
+      full_name: string;
+      recaptcha_token?: string;
+      firebase_token?: string;
+    },
     options?: ApiCallOptions
   ) =>
     apiPost<ApiResponse<LoginResponse>>(`${AUTH_URL}/parent/register`, data, options).then(

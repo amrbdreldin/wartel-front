@@ -62,7 +62,7 @@ export function OngoingLoginModal({ isOpen, requiredRole }: OngoingLoginModalPro
     values: { phone: string; password: string; recaptcha_token: string },
     { setSubmitting }: { setSubmitting: (isSubmitting: boolean) => void }
   ) => {
-    const token = await executeRecaptcha("ongoing_login");
+    const token = await executeRecaptcha("login");
     login({ ...values, recaptcha_token: token }, {
       onSuccess: (res) => {
         if (res && res.user) {
