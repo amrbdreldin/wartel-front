@@ -141,11 +141,27 @@ export interface GroupStudentDetail {
   session_notes: StudentSessionNote[];
 }
 
+export interface PaginationMeta {
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+}
+
 export interface GroupStudentsDetailResponse {
   group_id: number;
   group_name: string;
   track_name: string;
   students: GroupStudentDetail[];
+  pagination?: PaginationMeta;
+}
+
+export interface PaginatedGroupStudentsResponse {
+  group_id: number;
+  group_name: string;
+  track_name: string;
+  students: GroupStudentDetail[];
+  pagination: PaginationMeta;
 }
 
 export interface SessionAttendanceStatus {
@@ -191,7 +207,36 @@ export interface SessionAttendanceRecord {
   recorded_by: string | number | null;
   recorder: { id: number; full_name: string } | null;
   student: SessionAttendanceStudent;
-  session: SessionAttendanceSession;
+  session?: SessionAttendanceSession;
+}
+
+export interface PaginatedSessionAttendanceSession {
+  id: number;
+  group_id: number;
+  group_name: string | null;
+  track_name: string | null;
+  scheduled_at: string | null;
+  url: string | null;
+  is_exam: number;
+  status_id: number;
+  has_points?: string | boolean | null;
+  late_absence_minutes?: number | null;
+}
+
+export interface SessionAttendanceSummary {
+  total: number;
+  present_count: number;
+  absent_count: number;
+  excused_count: number;
+  detected_count: number;
+  is_locked: boolean;
+}
+
+export interface PaginatedSessionAttendanceResponse {
+  records: SessionAttendanceRecord[];
+  session: PaginatedSessionAttendanceSession;
+  summary: SessionAttendanceSummary;
+  pagination: PaginationMeta;
 }
 
 export interface SubmitSessionAttendanceItem {
@@ -205,6 +250,7 @@ export interface SubmitSessionAttendanceItem {
 export interface SubmitSessionAttendancePayload {
   attendance: SubmitSessionAttendanceItem[];
   is_exam: 0 | 1;
+  mark_all_present?: boolean;
 }
 
 export interface PreviousAttendanceRecord {

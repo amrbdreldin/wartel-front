@@ -6,7 +6,7 @@ import type { Locale } from "@/lib/constants";
 import { STALE_TIME } from "@/lib/constants";
 import { teacherService } from "@/services/teacher.service";
 import type { QueryParams } from "@/types/api.types";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, keepPreviousData } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 export const teacherKeys = {
@@ -15,7 +15,15 @@ export const teacherKeys = {
   groups: () => [...teacherKeys.all, "groups"] as const,
   groupsWithStudents: () => [...teacherKeys.all, "groupsWithStudents"] as const,
   groupStudents: (groupId: string | number) => [...teacherKeys.all, "groupStudents", groupId] as const,
+  groupStudentsPaginated: (
+    groupId: string | number,
+    params: { page?: number; per_page?: number; search?: string }
+  ) => [...teacherKeys.all, "groupStudents", groupId, "paginated", params] as const,
   groupPreviousSessions: (groupId: string | number) => [...teacherKeys.all, "groupPreviousSessions", groupId] as const,
+  sessionAttendancePaginated: (
+    sessionId: string | number,
+    params: { page?: number; per_page?: number; search?: string; status?: string }
+  ) => [...teacherKeys.all, "sessionAttendance", sessionId, "paginated", params] as const,
   attendance: (groupId: string, date: string) =>
     [...teacherKeys.all, "attendance", groupId, date] as const,
   requests: (params?: QueryParams) => [...teacherKeys.all, "requests", params] as const,
@@ -58,6 +66,24 @@ export function useTeacherGroupStudents(groupId: string | number) {
   });
 }
 
+export function useTeacherGroupStudentsPaginated(
+  groupId: string | number,
+  params: { page: number; per_page: number; search?: string }
+) {
+  const lang = useLocale() as Locale;
+  const cleanParams = {
+    page: params.page,
+    per_page: params.per_page,
+    ...(params.search?.trim() ? { search: params.search.trim() } : {}),
+  };
+  return useQuery({
+    queryKey: teacherKeys.groupStudentsPaginated(groupId, cleanParams),
+    queryFn: () => teacherService.getGroupStudentsPaginated(groupId, cleanParams, { lang }),
+    enabled: !!groupId,
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useTeacherGroupPreviousSessions(groupId: string | number, enabled: boolean = true) {
   const lang = useLocale() as Locale;
   return useQuery({
@@ -93,6 +119,28 @@ export function useTeacherSessionAttendance(
     queryFn: () => teacherService.getSessionAttendance(sessionId, { lang }),
     enabled: !!sessionId,
     retry: 0, // Don't hammer a potentially broken session endpoint
+    ...options,
+  });
+}
+
+export function useTeacherSessionAttendancePaginated(
+  sessionId: string | number,
+  params: { page: number; per_page: number; search?: string; status?: string },
+  options?: { refetchInterval?: number | false; refetchIntervalInBackground?: boolean }
+) {
+  const lang = useLocale() as Locale;
+  const cleanParams = {
+    page: params.page,
+    per_page: params.per_page,
+    ...(params.search?.trim() ? { search: params.search.trim() } : {}),
+    ...(params.status && params.status !== "all" ? { status: params.status } : {}),
+  };
+  return useQuery({
+    queryKey: teacherKeys.sessionAttendancePaginated(sessionId, cleanParams),
+    queryFn: () => teacherService.getSessionAttendancePaginated(sessionId, cleanParams, { lang }),
+    enabled: !!sessionId,
+    retry: 0,
+    placeholderData: keepPreviousData,
     ...options,
   });
 }

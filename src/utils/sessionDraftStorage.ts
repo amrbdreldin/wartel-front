@@ -10,6 +10,7 @@ export interface SessionAttendanceDraft {
   savedAt: number;
   students: Record<string, StudentDraftData>;
   isExam?: boolean;
+  markAllPresent?: boolean;
 }
 
 export const DRAFT_STORAGE_PREFIX = "wartel_session_attendance_draft_";
@@ -63,6 +64,7 @@ export function saveSessionDraft(
   data: {
     students: Record<string, StudentDraftData>;
     isExam?: boolean;
+    markAllPresent?: boolean;
   }
 ): void {
   if (typeof window === "undefined" || !sessionId) return;
@@ -74,10 +76,11 @@ export function saveSessionDraft(
       savedAt: Date.now(),
       students: data.students,
       isExam: data.isExam,
+      markAllPresent: data.markAllPresent,
     };
     localStorage.setItem(key, JSON.stringify(draft));
   } catch (error) {
-    console.error("Failed to save session attendance draft to localStorage:", error);
+    console.error("Failed to save session attendance draft from localStorage:", error);
   }
 }
 

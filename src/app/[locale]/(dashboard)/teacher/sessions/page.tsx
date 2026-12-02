@@ -1,14 +1,14 @@
 "use client";
 
 import { useTranslations, useLocale } from "next-intl";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { teacherService } from "@/services/teacher.service";
-import { useTeacherSessionAttendance, useTeacherDashboard } from "@/hooks/api/useTeacherQueries";
+import { useTeacherSessionAttendancePaginated, useTeacherDashboard } from "@/hooks/api/useTeacherQueries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { SubmitSessionAttendancePayload } from "@/types/teacher.types";
+import type { SubmitSessionAttendancePayload, SubmitSessionAttendanceItem } from "@/types/teacher.types";
 import {
   getSessionDraft,
   saveSessionDraft,
@@ -17,7 +17,7 @@ import {
 } from "@/utils/sessionDraftStorage";
 
 import { SessionHeader } from "./_components/SessionHeader";
-import { SessionRosterTable } from "./_components/SessionRosterTable";
+import { SessionRosterTable, type StudentRecord, type AttendanceStatusFilter } from "./_components/SessionRosterTable";
 import { StudentDetailsSidebar } from "./_components/StudentDetailsSidebar";
 import { ConfirmSubmitModal } from "./_components/ConfirmSubmitModal";
 
@@ -25,21 +25,9 @@ import { ConfirmSubmitModal } from "./_components/ConfirmSubmitModal";
 
 type AttendanceDecision = "present" | "excused" | "absent";
 
-interface StudentRecord {
-  id: string;
-  name: string;
-  loginTime: string | null;
-  absenceReason?: string | null;
-  decision: AttendanceDecision;
-  score: string;
-  notes: string;
-  secret_note: string;
-  group: string;
-  subject: string;
-}
-
 const MAX_SCORE = 100;
 const MEET_LINK = "";
+const PAGE_SIZE = 25;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -57,21 +45,28 @@ function getGradeLabel(
   return { label: t("gradeFail"), color: "text-orange-600" };
 }
 
+function resolveDecision(statusId: string | number | null, statusName?: string | null): AttendanceDecision {
+  if (statusId === "2" || statusId === 2 || statusName === "absent") return "absent";
+  if (statusId === "3" || statusId === 3 || statusName === "excused") return "excused";
+  return "present";
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function TeacherSessionsPage() {
   const t = useTranslations("teacherBoard");
   const tCommon = useTranslations("common");
   const locale = useLocale();
+  const isRTL = locale === "ar";
   const searchParams = useSearchParams();
 
   const { data: dashboardData, isLoading: isDashboardLoading } = useTeacherDashboard();
 
   const rawSessionId = searchParams.get("session") || searchParams.get("sessionId");
-  const urlSessionId = (rawSessionId === "undefined" || rawSessionId === "null") ? "" : (rawSessionId || "");
+  const urlSessionId = rawSessionId === "undefined" || rawSessionId === "null" ? "" : rawSessionId || "";
 
   const rawGroupId = searchParams.get("group") || searchParams.get("groupId");
-  const groupId = (rawGroupId === "undefined" || rawGroupId === "null") ? "" : (rawGroupId || "");
+  const groupId = rawGroupId === "undefined" || rawGroupId === "null" ? "" : rawGroupId || "";
 
   // Resolve session ID
   let resolvedSessionId = urlSessionId || "";
@@ -79,8 +74,7 @@ export default function TeacherSessionsPage() {
     const matchingSession = dashboardData.today_sessions.find((s) => {
       const isGroupIdMatch = s.group_id ? String(s.group_id) === String(groupId) : false;
       const isIdMatch = String(s.id) === String(groupId);
-      
-      // Fallback matching by comparing names
+
       let isNameMatch = false;
       if (dashboardData.groups) {
         const matchingGroup = dashboardData.groups.find((g) => String(g.id) === String(groupId));
@@ -99,34 +93,122 @@ export default function TeacherSessionsPage() {
     }
   }
 
-  // Final fallback to "2" only if dashboard has loaded and we still have no session ID
   const sessionId = resolvedSessionId || (isDashboardLoading ? "" : "2");
+
+  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<AttendanceStatusFilter>("all");
 
   const [meetingUrl, setMeetingUrl] = useState(MEET_LINK);
   const [isEditingUrl, setIsEditingUrl] = useState(false);
   const [tempUrl, setTempUrl] = useState(MEET_LINK);
   const [savingUrl, setSavingUrl] = useState(false);
 
-
-
-  const [roster, setRoster] = useState<StudentRecord[]>([]);
+  const [editsByStudentId, setEditsByStudentId] = useState<Record<string, StudentDraftData>>({});
+  const [markAllPresentFlag, setMarkAllPresentFlag] = useState(false);
   const [locked, setLocked] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [isExam, setIsExam] = useState(false);
 
   const isUserModified = useRef(false);
-  const hasNotifiedDraftRestored = useRef(false);
+  const hasRestoredDraft = useRef(false);
+  const baselineDecisionsRef = useRef<Record<string, AttendanceDecision>>({});
 
   const [selectedStudentDetails, setSelectedStudentDetails] = useState<StudentRecord | null>(null);
 
-  const { data: attendanceRes, isLoading: isAttendanceLoading, refetch: refetchAttendance } = useTeacherSessionAttendance(sessionId, {
-    refetchInterval: 120000, // Poll every 2 minutes
-    refetchIntervalInBackground: false, // Pause when tab is hidden
-  });
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
-  // Resolve group ID from dashboard or attendance API if query param is session ID or empty
-  let resolvedGroupId = groupId;
+  // Reset state when sessionId changes
+  useEffect(() => {
+    setPage(1);
+    setSearchInput("");
+    setDebouncedSearch("");
+    setStatusFilter("all");
+    setEditsByStudentId({});
+    setMarkAllPresentFlag(false);
+    setLocked(false);
+    setIsExam(false);
+    isUserModified.current = false;
+    hasRestoredDraft.current = false;
+    baselineDecisionsRef.current = {};
+  }, [sessionId]);
+
+  const {
+    data: attendanceData,
+    isLoading: isAttendanceLoading,
+    isFetching: isAttendanceFetching,
+    refetch: refetchAttendance,
+  } = useTeacherSessionAttendancePaginated(
+    sessionId,
+    {
+      page,
+      per_page: PAGE_SIZE,
+      search: debouncedSearch,
+      status: statusFilter,
+    },
+    {
+      refetchInterval: 120000,
+      refetchIntervalInBackground: false,
+    }
+  );
+
+  // Cache server baseline decisions for accurate presentCount calculation across pages
+  useEffect(() => {
+    if (!attendanceData?.records) return;
+    for (const rec of attendanceData.records) {
+      if (rec?.student_id != null) {
+        baselineDecisionsRef.current[String(rec.student_id)] = resolveDecision(rec.status_id, rec.status?.name);
+      }
+    }
+  }, [attendanceData]);
+
+  // Lock & draft restoration
+  useEffect(() => {
+    if (!attendanceData) return;
+
+    if (attendanceData.summary?.is_locked) {
+      setLocked(true);
+      if (sessionId) {
+        clearSessionDraft(sessionId);
+      }
+      return;
+    }
+
+    if (!hasRestoredDraft.current && sessionId) {
+      hasRestoredDraft.current = true;
+      const draft = getSessionDraft(sessionId);
+      if (draft) {
+        const hasStudents = draft.students && Object.keys(draft.students).length > 0;
+        if (typeof draft.isExam === "boolean") {
+          setIsExam(draft.isExam);
+        }
+        if (typeof draft.markAllPresent === "boolean") {
+          setMarkAllPresentFlag(draft.markAllPresent);
+        }
+        if (hasStudents) {
+          setEditsByStudentId(draft.students);
+        }
+        if (hasStudents || draft.markAllPresent) {
+          toast.info(t("draftRestored") || "تمت استعادة المسودة المحفوظة لهذا اليوم بنجاح");
+        }
+      } else if (attendanceData.session?.is_exam === 1) {
+        setIsExam(true);
+      }
+    }
+  }, [attendanceData, sessionId, t]);
+
+  // Resolve group ID, name, track, hasPoints
+  const sessionMeta = attendanceData?.session;
+  let resolvedGroupId = groupId || (sessionMeta?.group_id ? String(sessionMeta.group_id) : "");
   if ((!resolvedGroupId || resolvedGroupId === sessionId) && dashboardData) {
     const matchingSession = (dashboardData.today_sessions || []).find(
       (s) => String(s.session_id || s.id) === String(sessionId)
@@ -135,40 +217,18 @@ export default function TeacherSessionsPage() {
       const gId = matchingSession.group_id || matchingSession.group?.id;
       if (gId) {
         resolvedGroupId = String(gId);
-      } else {
-        // Fallback: match by group name
-        const matchingGroup = (dashboardData.groups || []).find(
-          (g) => g.name === matchingSession.group_name || g.name === matchingSession.name
-        );
-        if (matchingGroup) {
-          resolvedGroupId = String(matchingGroup.id);
-        }
       }
     }
   }
-  if (!resolvedGroupId || resolvedGroupId === sessionId) {
-    const sessionObj = attendanceRes?.[0]?.session;
-    const apiGroupId = sessionObj?.group_id || sessionObj?.group?.id;
-    if (apiGroupId) {
-      resolvedGroupId = String(apiGroupId);
-    }
-  }
 
-  // Resolve group name from dashboard, group details or attendance data
-  let resolvedGroupName = "";
-
-  if (dashboardData) {
-    // 1. Try to find the matching group in groups list by resolvedGroupId
+  let resolvedGroupName = sessionMeta?.group_name || "";
+  if (!resolvedGroupName && dashboardData) {
     if (resolvedGroupId) {
       const matchingGroup = (dashboardData.groups || []).find(
         (g) => String(g.id) === String(resolvedGroupId)
       );
-      if (matchingGroup) {
-        resolvedGroupName = matchingGroup.name;
-      }
+      if (matchingGroup) resolvedGroupName = matchingGroup.name;
     }
-
-    // 2. Try to find in today_sessions
     if (!resolvedGroupName) {
       const matchingSession = (dashboardData.today_sessions || []).find(
         (s) =>
@@ -181,17 +241,8 @@ export default function TeacherSessionsPage() {
     }
   }
 
-  // 3. Try to get it from the attendance API response
-  if (!resolvedGroupName && attendanceRes && attendanceRes.length > 0) {
-    const sessionObj = attendanceRes[0].session;
-    if (sessionObj) {
-      resolvedGroupName = sessionObj.group?.name || sessionObj.group_name || sessionObj.name || "";
-    }
-  }
-
-  // 4. Determine if this session has points (or is marked as an exam, always out of 100)
-  let hasPoints = false;
-  if (dashboardData?.today_sessions) {
+  let hasPoints = sessionMeta?.has_points === "yes" || sessionMeta?.has_points === true;
+  if (!hasPoints && dashboardData?.today_sessions) {
     const sessionMatch = dashboardData.today_sessions.find(
       (s) => String(s.session_id || s.id) === String(sessionId)
     );
@@ -202,170 +253,117 @@ export default function TeacherSessionsPage() {
   const showPoints = hasPoints || isExam;
 
   const groupName = resolvedGroupName
-    ? (resolvedGroupName === "مجموعة النور" || resolvedGroupName === "Al-Noor Group" ? t("groupNoor") : resolvedGroupName)
-    : (resolvedGroupId === "24711"
-        ? t("groupNoor")
-        : (resolvedGroupId
-            ? t("groupNo", { id: resolvedGroupId })
-            : t("allGroups")
-          )
-      );
-  const trackName = t("trackTajweed");
-  
+    ? resolvedGroupName === "مجموعة النور" || resolvedGroupName === "Al-Noor Group"
+      ? t("groupNoor")
+      : resolvedGroupName
+    : resolvedGroupId === "24711"
+    ? t("groupNoor")
+    : resolvedGroupId
+    ? t("groupNo", { id: resolvedGroupId })
+    : t("allGroups");
+  const trackName = sessionMeta?.track_name || t("trackTajweed");
+
   const today = new Date();
   const formattedDate = today.toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", {
     day: "numeric",
     month: "long",
-    year: "numeric"
+    year: "numeric",
   });
-
   const subtitle = t("sessionSubtitle", { date: formattedDate, track: trackName });
 
-  // Reset roster, locked, and draft state when session ID changes to avoid leaking states across sessions
+  // Sync Meeting URL
   useEffect(() => {
-    setRoster([]);
-    setLocked(false);
-    isUserModified.current = false;
-    hasNotifiedDraftRestored.current = false;
-  }, [sessionId]);
-
-  // Auto-lock table if attendance has already been recorded in database
-  useEffect(() => {
-    if (Array.isArray(attendanceRes) && attendanceRes.length > 0) {
-      const isAlreadyRecorded = attendanceRes.some(
-        (record) => record?.recorded_by !== null && record?.recorded_by !== undefined
-      );
-      if (isAlreadyRecorded) {
-        setLocked(true);
-        if (sessionId) {
-          clearSessionDraft(sessionId);
-        }
-      }
-    }
-  }, [attendanceRes, sessionId]);
-
-  // Sync state when attendance API responds
-  useEffect(() => {
-    if (Array.isArray(attendanceRes)) {
-      const isAlreadyRecorded = attendanceRes.some(
-        (record) => record?.recorded_by !== null && record?.recorded_by !== undefined
-      );
-
-      const mapped = attendanceRes
-        .filter((record) => record && record.student_id != null)
-        .map((record) => {
-          const rawPoints = parseFloat(String(record.points ?? ""));
-          const points = Number.isFinite(rawPoints) ? Math.round(rawPoints * 100) / 100 : 0;
-          let decision: AttendanceDecision = "present";
-          if (record.status_id === "2" || record.status_id === 2 || record.status?.name === "absent") {
-            decision = "absent";
-          } else if (record.status_id === "3" || record.status_id === 3 || record.status?.name === "excused") {
-            decision = "excused";
-          }
-
-          return {
-            id: String(record.student_id),
-            name: record.student?.full_name || (locale === "ar" ? `طالب #${record.student_id}` : `Student #${record.student_id}`),
-          loginTime:
-            record.joined_at_formatted ||
-            ((record.status_id === 1 || record.status_id === "1" || record.status?.name === "present")
-              ? "دخلن للرابط"
-              : null),
-          absenceReason: record.absence_reason || null,
-          decision,
-          // API returns points like "0.00"; show 0 as an empty field (empty is submitted as 0)
-          score: points ? points.toString() : "",
-          notes: record.comment || "",
-          secret_note: record.secret_note || "",
-          group: resolvedGroupName 
-            ? (resolvedGroupName === "مجموعة النور" || resolvedGroupName === "Al-Noor Group" ? t("groupNoor") : resolvedGroupName) 
-            : (resolvedGroupId === "24711" 
-                ? t("groupNoor") 
-                : (resolvedGroupId 
-                    ? t("groupNo", { id: resolvedGroupId }) 
-                    : t("sessionNo", { id: record.session_id })
-                  )
-              ),
-          subject: "التلاوة والتجويد",
-        };
-      });
-
-      setRoster((prevRoster) => {
-        // Initial load or after session reset
-        if (!prevRoster || prevRoster.length === 0) {
-          if (!isAlreadyRecorded && sessionId) {
-            const draft = getSessionDraft(sessionId);
-            if (draft && draft.students && Object.keys(draft.students).length > 0) {
-              if (typeof draft.isExam === "boolean") {
-                setIsExam(draft.isExam);
-              }
-              if (!hasNotifiedDraftRestored.current) {
-                hasNotifiedDraftRestored.current = true;
-                toast.info(t("draftRestored") || "تمت استعادة المسودة المحفوظة لهذا اليوم بنجاح");
-              }
-              return mapped.map((student) => {
-                const studentDraft = draft.students[student.id];
-                if (!studentDraft) return student;
-                return {
-                  ...student,
-                  decision: studentDraft.decision ?? student.decision,
-                  score: studentDraft.score !== undefined && studentDraft.score !== "0" ? studentDraft.score : student.score,
-                  notes: studentDraft.notes !== undefined ? studentDraft.notes : student.notes,
-                  secret_note: studentDraft.secret_note !== undefined ? studentDraft.secret_note : student.secret_note,
-                };
-              });
-            }
-          }
-          return mapped;
-        }
-
-        // Merge incoming records to preserve unsaved teacher modifications while capturing new student check-ins
-        return mapped.map((newStudent) => {
-          const existingStudent = prevRoster.find((s) => s.id === newStudent.id);
-          if (!existingStudent) {
-            return newStudent;
-          }
-
-          // Check if student newly checked in on the backend
-          const hasNewLogin = newStudent.loginTime !== null && existingStudent.loginTime === null;
-
-          return {
-            ...existingStudent,
-            group: newStudent.group,
-            loginTime: newStudent.loginTime || existingStudent.loginTime,
-            decision: hasNewLogin ? "present" : existingStudent.decision,
-          };
-        });
-      });
-    }
-  }, [attendanceRes, resolvedGroupId, resolvedGroupName, sessionId, t, locale]);
-
-  // Sync Meeting URL if present (with fallbacks if roster is empty)
-  useEffect(() => {
-    // 1. Try to get it from attendance records
-    const sessionData = attendanceRes?.[0]?.session;
-    let resolvedUrl = sessionData?.url || sessionData?.meeting_link;
-
-    // 2. Try to get it from the matching session in dashboard today_sessions
+    let resolvedUrl = sessionMeta?.url || "";
     if (!resolvedUrl && dashboardData?.today_sessions) {
       const matchingSession = dashboardData.today_sessions.find(
         (s) => String(s.session_id || s.id) === String(sessionId)
       );
       if (matchingSession) {
-        resolvedUrl = matchingSession.url || matchingSession.meeting_link;
+        resolvedUrl = matchingSession.url || matchingSession.meeting_link || "";
       }
     }
-
     if (resolvedUrl) {
       setMeetingUrl(resolvedUrl);
       setTempUrl(resolvedUrl);
     }
-  }, [attendanceRes, dashboardData, sessionId]);
+  }, [sessionMeta?.url, dashboardData, sessionId]);
+
+  // Merge current page server records with local unsaved edits in O(N)
+  const currentPageRoster: StudentRecord[] = useMemo(() => {
+    const records = attendanceData?.records || [];
+    return records
+      .filter((record) => record && record.student_id != null)
+      .map((record) => {
+        const sid = String(record.student_id);
+        const rawPoints = parseFloat(String(record.points ?? ""));
+        const points = Number.isFinite(rawPoints) ? Math.round(rawPoints * 100) / 100 : 0;
+        const baseDecision = markAllPresentFlag
+          ? "present"
+          : resolveDecision(record.status_id, record.status?.name);
+
+        const edit = editsByStudentId[sid];
+
+        return {
+          id: sid,
+          name:
+            record.student?.full_name ||
+            (locale === "ar" ? `طالب #${record.student_id}` : `Student #${record.student_id}`),
+          loginTime:
+            record.joined_at_formatted ||
+            (record.status_id === 1 || record.status_id === "1" || record.status?.name === "present"
+              ? "دخلن للرابط"
+              : null),
+          absenceReason: record.absence_reason || null,
+          decision: edit?.decision ?? baseDecision,
+          score:
+            edit?.score !== undefined && edit.score !== "0"
+              ? edit.score
+              : points
+              ? points.toString()
+              : "",
+          notes: edit?.notes !== undefined ? edit.notes : record.comment || "",
+          secret_note: edit?.secret_note !== undefined ? edit.secret_note : record.secret_note || "",
+          group: groupName,
+          subject: "التلاوة والتجويد",
+        };
+      });
+  }, [attendanceData?.records, editsByStudentId, markAllPresentFlag, groupName, locale]);
+
+  // Debounced auto-save to localStorage (only stores modified student deltas)
+  useEffect(() => {
+    if (!isUserModified.current || !sessionId || locked) return;
+
+    const timer = setTimeout(() => {
+      saveSessionDraft(sessionId, {
+        students: editsByStudentId,
+        isExam,
+        markAllPresent: markAllPresentFlag,
+      });
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [editsByStudentId, isExam, markAllPresentFlag, sessionId, locked]);
+
+  // Synchronous flush before page unload
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (isUserModified.current && sessionId && !locked) {
+        saveSessionDraft(sessionId, {
+          students: editsByStudentId,
+          isExam,
+          markAllPresent: markAllPresentFlag,
+        });
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [editsByStudentId, isExam, markAllPresentFlag, sessionId, locked]);
 
   // Submit Attendance Mutation
   const queryClient = useQueryClient();
   const submitAttendanceMutation = useMutation({
-    mutationFn: (payload: SubmitSessionAttendancePayload) => teacherService.submitSessionAttendance(sessionId, payload),
+    mutationFn: (payload: SubmitSessionAttendancePayload) =>
+      teacherService.submitSessionAttendance(sessionId, payload),
     onSuccess: (res) => {
       if (sessionId) {
         clearSessionDraft(sessionId);
@@ -390,9 +388,7 @@ export default function TeacherSessionsPage() {
     try {
       await teacherService.updateSessionUrl(sessionId, tempUrl);
       setMeetingUrl(tempUrl);
-
       toast.success(t("sessionUrlUpdated"));
-
       setIsEditingUrl(false);
     } catch (error) {
       console.error("Failed to update session URL", error);
@@ -402,74 +398,52 @@ export default function TeacherSessionsPage() {
     }
   };
 
-  const buildStudentsDraft = (currentRoster: StudentRecord[]): Record<string, StudentDraftData> => {
-    const draft: Record<string, StudentDraftData> = {};
-    for (const s of currentRoster) {
-      draft[s.id] = {
-        decision: s.decision,
-        score: s.score,
-        notes: s.notes,
-        secret_note: s.secret_note,
+  const upsertEdit = (id: string, patch: Partial<StudentDraftData>) => {
+    if (locked) return;
+    isUserModified.current = true;
+    const currentRow = currentPageRoster.find((s) => s.id === id);
+    setEditsByStudentId((prev) => {
+      const existing = prev[id] ?? {
+        decision: currentRow?.decision ?? "present",
+        score: currentRow?.score ?? "",
+        notes: currentRow?.notes ?? "",
+        secret_note: currentRow?.secret_note ?? "",
       };
-    }
-    return draft;
+      return {
+        ...prev,
+        [id]: { ...existing, ...patch },
+      };
+    });
   };
-
-  // Debounced auto-save to localStorage when teacher modifies anything
-  useEffect(() => {
-    if (!isUserModified.current || !sessionId || locked || roster.length === 0) return;
-
-    const timer = setTimeout(() => {
-      saveSessionDraft(sessionId, {
-        students: buildStudentsDraft(roster),
-        isExam,
-      });
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [roster, isExam, sessionId, locked]);
-
-  // Synchronous flush before page unload or refresh
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      if (isUserModified.current && sessionId && !locked && roster.length > 0) {
-        saveSessionDraft(sessionId, {
-          students: buildStudentsDraft(roster),
-          isExam,
-        });
-      }
-    };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [roster, isExam, sessionId, locked]);
 
   const handleScoreChange = (id: string, value: string) => {
     if (value !== "" && (!/^\d*\.?\d{0,2}$/.test(value) || parseFloat(value) > MAX_SCORE)) return;
-    isUserModified.current = true;
-    setRoster((prev) => prev.map((s) => (s.id === id ? { ...s, score: value } : s)));
+    upsertEdit(id, { score: value });
   };
 
   const handleNotesChange = (id: string, value: string) => {
-    isUserModified.current = true;
-    setRoster((prev) => prev.map((s) => (s.id === id ? { ...s, notes: value } : s)));
+    upsertEdit(id, { notes: value });
   };
 
   const handleSecretNoteChange = (id: string, value: string) => {
-    isUserModified.current = true;
-    setRoster((prev) => prev.map((s) => (s.id === id ? { ...s, secret_note: value } : s)));
+    upsertEdit(id, { secret_note: value });
   };
 
   const setDecision = (id: string, decision: AttendanceDecision) => {
-    if (locked) return;
-    isUserModified.current = true;
-    setRoster((prev) => prev.map((s) => (s.id === id ? { ...s, decision } : s)));
+    upsertEdit(id, { decision });
   };
 
   const markAllPresent = () => {
     if (locked) return;
     isUserModified.current = true;
-    setRoster((prev) => prev.map((s) => ({ ...s, decision: "present" })));
+    setMarkAllPresentFlag(true);
+    setEditsByStudentId((prev) => {
+      const next: Record<string, StudentDraftData> = {};
+      for (const [sid, data] of Object.entries(prev)) {
+        next[sid] = { ...data, decision: "present" };
+      }
+      return next;
+    });
   };
 
   const handleIsExamChange = (val: boolean) => {
@@ -489,15 +463,33 @@ export default function TeacherSessionsPage() {
       excused: 3,
     };
 
+    const editedItems: SubmitSessionAttendanceItem[] = Object.entries(editsByStudentId).map(
+      ([sid, edit]) => ({
+        student_id: Number(sid),
+        status_id: statusIdMap[edit.decision ?? "present"],
+        comment: edit.notes || null,
+        secret_note: edit.secret_note || null,
+        points: showPoints
+          ? Math.min(MAX_SCORE, Math.max(0, Math.round((parseFloat(edit.score || "0") || 0) * 100) / 100))
+          : 0,
+      })
+    );
+
     const payload: SubmitSessionAttendancePayload = {
-      attendance: roster.map((s) => ({
-        student_id: Number(s.id),
-        status_id: statusIdMap[s.decision],
-        comment: s.notes || null,
-        secret_note: s.secret_note || null,
-        points: showPoints ? Math.min(MAX_SCORE, Math.max(0, Math.round((parseFloat(s.score) || 0) * 100) / 100)) : 0,
-      })),
+      attendance:
+        !markAllPresentFlag && editedItems.length === 0
+          ? currentPageRoster.map((s) => ({
+              student_id: Number(s.id),
+              status_id: statusIdMap[s.decision],
+              comment: s.notes || null,
+              secret_note: s.secret_note || null,
+              points: showPoints
+                ? Math.min(MAX_SCORE, Math.max(0, Math.round((parseFloat(s.score) || 0) * 100) / 100))
+                : 0,
+            }))
+          : editedItems,
       is_exam: isExam ? 1 : 0,
+      ...(markAllPresentFlag ? { mark_all_present: true } : {}),
     };
 
     submitAttendanceMutation.mutate(payload);
@@ -512,7 +504,6 @@ export default function TeacherSessionsPage() {
   if (isAttendanceLoading) {
     return (
       <div className="space-y-8 w-full pb-10">
-        {/* Header Skeleton */}
         <div className="flex flex-col md:flex-row justify-between gap-4">
           <div>
             <div className="flex items-center gap-3 mb-2">
@@ -524,8 +515,6 @@ export default function TeacherSessionsPage() {
           <Skeleton className="w-48 h-10 rounded-2xl self-start" />
         </div>
 
-
-        {/* Table Skeleton */}
         <div className="bg-card border border-border/50 rounded-[2rem] p-6 md:p-8 shadow-sm">
           <div className="flex justify-between items-center flex-wrap gap-4 mb-6 border-b border-border/50 pb-6">
             <div className="space-y-2">
@@ -537,15 +526,7 @@ export default function TeacherSessionsPage() {
               <Skeleton className="w-24 h-10 rounded-full" />
             </div>
           </div>
-
           <div className="space-y-4">
-            <div className="grid grid-cols-12 gap-4 pb-2 border-b border-border/50 hidden md:grid">
-              <Skeleton className="col-span-3 h-4" />
-              <Skeleton className="col-span-3 h-4" />
-              <Skeleton className="col-span-2 h-4" />
-              <Skeleton className="col-span-3 h-4" />
-              <Skeleton className="col-span-1 h-4" />
-            </div>
             {[1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center p-4 border border-border/40 rounded-2xl">
                 <div className="col-span-1 md:col-span-3 flex items-center gap-3">
@@ -555,16 +536,12 @@ export default function TeacherSessionsPage() {
                 <div className="col-span-1 md:col-span-3 flex gap-2">
                   <Skeleton className="h-8 w-16 rounded-lg" />
                   <Skeleton className="h-8 w-16 rounded-lg" />
-                  <Skeleton className="h-8 w-16 rounded-lg" />
                 </div>
                 <div className="col-span-1 md:col-span-2">
                   <Skeleton className="h-10 w-20 rounded-xl" />
                 </div>
-                <div className="col-span-1 md:col-span-3">
+                <div className="col-span-1 md:col-span-4">
                   <Skeleton className="h-10 w-full rounded-xl" />
-                </div>
-                <div className="col-span-1 md:col-span-1 flex justify-end">
-                  <Skeleton className="w-8 h-8 rounded-lg" />
                 </div>
               </div>
             ))}
@@ -574,13 +551,23 @@ export default function TeacherSessionsPage() {
     );
   }
 
-  const filteredRoster = roster;
+  const totalCount = attendanceData?.summary?.total ?? 0;
+  const detectedCount = attendanceData?.summary?.detected_count ?? 0;
+  const basePresentCount = markAllPresentFlag
+    ? totalCount
+    : attendanceData?.summary?.present_count ?? 0;
 
-  const detectedCount = filteredRoster.filter((s) => s.loginTime !== null).length;
-  const presentCount = filteredRoster.filter((s) => s.decision === "present").length;
+  let presentDelta = 0;
+  for (const [sid, edit] of Object.entries(editsByStudentId)) {
+    if (!edit.decision) continue;
+    const baseline = markAllPresentFlag ? "present" : (baselineDecisionsRef.current[sid] ?? "present");
+    if (baseline !== "present" && edit.decision === "present") presentDelta += 1;
+    if (baseline === "present" && edit.decision !== "present") presentDelta -= 1;
+  }
+  const presentCount = Math.max(0, Math.min(totalCount, basePresentCount + presentDelta));
 
   return (
-    <div className="animate-in fade-in duration-500 space-y-8 w-full pb-10">
+    <div className="animate-in fade-in duration-500 space-y-6 sm:space-y-8 w-full pb-10">
       {/* ── Page Header ─────────────────────────────────────────────────── */}
       <SessionHeader
         groupName={groupName}
@@ -597,12 +584,24 @@ export default function TeacherSessionsPage() {
         t={t}
       />
 
-      {/* ── Smart Attendance & Grades Table ─────────────────────────────── */}
+      {/* ── Smart Attendance & Grades Table (Paginated) ─────────────────── */}
       <SessionRosterTable
-        filteredRoster={filteredRoster}
+        roster={currentPageRoster}
+        totalCount={totalCount}
         detectedCount={detectedCount}
         presentCount={presentCount}
         locked={locked}
+        isFetching={isAttendanceFetching}
+        searchQuery={searchInput}
+        onSearchChange={setSearchInput}
+        statusFilter={statusFilter}
+        onStatusFilterChange={(val) => {
+          setStatusFilter(val);
+          setPage(1);
+        }}
+        pagination={attendanceData?.pagination}
+        onPageChange={setPage}
+        isRTL={isRTL}
         markAllPresent={markAllPresent}
         setDecision={setDecision}
         handleScoreChange={handleScoreChange}

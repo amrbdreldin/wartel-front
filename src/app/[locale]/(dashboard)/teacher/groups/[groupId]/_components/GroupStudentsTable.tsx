@@ -7,9 +7,11 @@ import {
   Clock,
   Award,
   Lock,
+  Search,
+  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import type { GroupStudentDetail, StudentSessionNote } from "@/types/teacher.types";
+import type { GroupStudentDetail, PaginationMeta, StudentSessionNote } from "@/types/teacher.types";
 import { DataTable, Column } from "@/components/ui/DataTable";
 
 function hasNotePoints(points: StudentSessionNote["points"]): boolean {
@@ -40,6 +42,11 @@ interface GroupStudentsTableProps {
   t: (key: string, values?: any) => string;
   expandedStudents: Record<number, boolean>;
   toggleStudentNotes: (studentId: number) => void;
+  pagination?: PaginationMeta;
+  onPageChange?: (page: number) => void;
+  searchQuery?: string;
+  onSearchChange?: (q: string) => void;
+  isFetching?: boolean;
 }
 
 export function GroupStudentsTable({
@@ -50,6 +57,11 @@ export function GroupStudentsTable({
   t,
   expandedStudents,
   toggleStudentNotes,
+  pagination,
+  onPageChange,
+  searchQuery = "",
+  onSearchChange,
+  isFetching = false,
 }: GroupStudentsTableProps) {
   const router = useRouter();
 
@@ -230,9 +242,39 @@ export function GroupStudentsTable({
             <h2 className="text-xl font-black text-foreground">{t("groupStudentsTitle")}</h2>
           </div>
         }
-        searchable
-        searchKeys={["name"]}
-        pageSize={10}
+        extraControls={
+          onSearchChange ? (
+            <div className="relative flex-1 md:w-80 min-w-[200px]">
+              <span className="absolute inset-y-0 start-0 flex items-center ps-3.5 pointer-events-none text-muted-foreground/70">
+                <Search className="w-5 h-5" />
+              </span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder={t("searchStudent") || "بحث عن طالب..."}
+                className="w-full min-h-[42px] text-sm sm:text-base font-medium ps-10 pe-10 py-2 bg-muted/40 hover:bg-muted/70 focus:bg-card border border-border/60 focus:border-primary/80 rounded-xl outline-none transition-all placeholder:text-muted-foreground/60 focus:ring-4 focus:ring-primary/10 text-foreground"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => onSearchChange("")}
+                  className="absolute inset-y-0 end-0 flex items-center pe-3.5 text-muted-foreground/70 hover:text-foreground transition-colors outline-none cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          ) : undefined
+        }
+        manualPagination={Boolean(pagination)}
+        currentPage={pagination?.current_page ?? 1}
+        totalPages={pagination?.last_page ?? 1}
+        totalItems={pagination?.total ?? students.length}
+        onPageChange={onPageChange}
+        isFetching={isFetching}
+        pageSize={pagination?.per_page ?? 20}
         getRowId={(row) => row.id}
         expandedRows={expandedStudents}
         renderExpandedRow={renderExpandedRow}

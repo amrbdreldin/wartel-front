@@ -10,8 +10,10 @@ import type {
   TeacherDashboardData,
   TeacherGroupWithStudents,
   GroupStudentsDetailResponse,
+  PaginatedGroupStudentsResponse,
   GroupPreviousSessionsResponse,
   SessionAttendanceRecord,
+  PaginatedSessionAttendanceResponse,
   SubmitSessionAttendancePayload,
   PreviousAttendanceRecord,
 } from "@/types/teacher.types";
@@ -35,11 +37,24 @@ export const teacherService = {
   getGroupStudents: (groupId: string | number, options?: ApiCallOptions) =>
     apiGet<ApiResponse<GroupStudentsDetailResponse>>(`${BASE_URL}/groups/${groupId}/students`, options).then((r) => r.data),
 
+  getGroupStudentsPaginated: (
+    groupId: string | number,
+    params: { page?: number; per_page?: number; search?: string },
+    options?: ApiCallOptions
+  ) =>
+    apiGet<ApiResponse<PaginatedGroupStudentsResponse>>(`${BASE_URL}/groups/${groupId}/students`, {
+      ...options,
+      config: { ...options?.config, params },
+    }).then((r) => r.data),
+
   getGroupPreviousSessions: (groupId: string | number, options?: ApiCallOptions) =>
     apiGet<ApiResponse<GroupPreviousSessionsResponse>>(`${BASE_URL}/groups/${groupId}/previous-sessions`, options).then((r) => r.data),
 
   getGroups: (options?: ApiCallOptions) =>
-    apiGet<ApiResponse<TeacherGroup[]>>(`${BASE_URL}/groups`, options).then((r) => r.data),
+    apiGet<ApiResponse<TeacherGroup[]>>(`${BASE_URL}/groups`, {
+      ...options,
+      config: { ...options?.config, params: { include_students: 0, ...options?.config?.params } },
+    }).then((r) => r.data),
 
 
   getAttendance: (groupId: string, sessionDate: string, options?: ApiCallOptions) =>
@@ -79,6 +94,16 @@ export const teacherService = {
 
   getSessionAttendance: (sessionId: string | number, options?: ApiCallOptions) =>
     apiGet<ApiResponse<SessionAttendanceRecord[]>>(`${BASE_URL}/sessions/${sessionId}/attendance`, options).then((r) => r.data),
+
+  getSessionAttendancePaginated: (
+    sessionId: string | number,
+    params: { page?: number; per_page?: number; search?: string; status?: string },
+    options?: ApiCallOptions
+  ) =>
+    apiGet<ApiResponse<PaginatedSessionAttendanceResponse>>(`${BASE_URL}/sessions/${sessionId}/attendance`, {
+      ...options,
+      config: { ...options?.config, params },
+    }).then((r) => r.data),
 
   getStudentPreviousAttendance: (sessionId: string | number, studentId: string | number, options?: ApiCallOptions) =>
     apiGet<ApiResponse<PreviousAttendanceRecord[]>>(`${BASE_URL}/sessions/${sessionId}/students/${studentId}/previous-attendance`, options).then((r) => r.data),

@@ -13,13 +13,15 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
-  useTeacherGroupStudents,
+  useTeacherGroupStudentsPaginated,
   useTeacherGroupPreviousSessions,
 } from "@/hooks/api/useTeacherQueries";
 import { GroupBanner } from "./_components/GroupBanner";
 import { GroupStudentsTable } from "./_components/GroupStudentsTable";
 import { GroupPreviousSessionsTable } from "./_components/GroupPreviousSessionsTable";
 import { cn } from "@/lib/utils";
+
+const STUDENTS_PAGE_SIZE = 20;
 
 export default function GroupStudentsPage() {
   const t = useTranslations("teacherBoard");
@@ -32,6 +34,17 @@ export default function GroupStudentsPage() {
   const initialTab = searchParams.get("tab") === "previous-sessions" ? "previous-sessions" : "students";
   const [activeTab, setActiveTab] = useState<"students" | "previous-sessions">(initialTab);
   const [expandedStudents, setExpandedStudents] = useState<Record<number, boolean>>({});
+  const [studentsPage, setStudentsPage] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput);
+      setStudentsPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   useEffect(() => {
     const tabParam = searchParams.get("tab");
@@ -40,7 +53,17 @@ export default function GroupStudentsPage() {
     }
   }, [searchParams]);
 
-  const { data: response, isLoading, error, refetch } = useTeacherGroupStudents(groupId);
+  const {
+    data: response,
+    isLoading,
+    isFetching: isStudentsFetching,
+    error,
+    refetch,
+  } = useTeacherGroupStudentsPaginated(groupId, {
+    page: studentsPage,
+    per_page: STUDENTS_PAGE_SIZE,
+    search: debouncedSearch,
+  });
   const {
     data: previousSessionsRes,
     isLoading: isPreviousSessionsLoading,
@@ -144,7 +167,8 @@ export default function GroupStudentsPage() {
     );
   }
 
-  const { group_name, track_name, students = [] } = groupData;
+  const { group_name, track_name, students = [], pagination } = groupData;
+  const totalStudentsCount = pagination?.total ?? students.length;
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500 pb-16">
@@ -172,7 +196,7 @@ export default function GroupStudentsPage() {
       <GroupBanner
         trackName={track_name}
         groupName={group_name}
-        totalStudents={students.length}
+        totalStudents={totalStudentsCount}
         t={t}
       />
 
@@ -217,6 +241,11 @@ export default function GroupStudentsPage() {
           t={t}
           expandedStudents={expandedStudents}
           toggleStudentNotes={toggleStudentNotes}
+          pagination={pagination}
+          onPageChange={setStudentsPage}
+          searchQuery={searchInput}
+          onSearchChange={setSearchInput}
+          isFetching={isStudentsFetching}
         />
       ) : (
         <GroupPreviousSessionsTable
