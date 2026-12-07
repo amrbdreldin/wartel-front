@@ -11,6 +11,7 @@ const nextConfig = {
   // Enable React strict mode
   reactStrictMode: true,
   output: "standalone",
+  serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node"],
 
   // Skip heavy checks during build to conserve server RAM
   typescript: {
