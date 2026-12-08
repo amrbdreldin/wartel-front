@@ -95,8 +95,11 @@ export default function MessagesPage() {
           teacher_id: g.teacher_id || g.teacher?.id || g.teacher_details?.id || g.group?.teacher_id || null,
         }));
 
+        const openableGroups = mappedGroups.filter((g) => g.has_chat !== false);
+        setHasLockedGroups(mappedGroups.length > openableGroups.length);
+
         const trackRoomsMap = new Map<number, GroupChatMetadata>();
-        mappedGroups.forEach((g) => {
+        openableGroups.forEach((g) => {
           if (g.track_id && g.track_name && !trackRoomsMap.has(g.track_id)) {
             trackRoomsMap.set(g.track_id, {
               group_id: `track_${g.track_id}`,
@@ -109,9 +112,6 @@ export default function MessagesPage() {
             });
           }
         });
-
-        const openableGroups = mappedGroups.filter((g) => g.has_chat !== false);
-        setHasLockedGroups(mappedGroups.length > openableGroups.length);
 
         const allRooms = [...Array.from(trackRoomsMap.values()), ...openableGroups];
         setGroups(allRooms);

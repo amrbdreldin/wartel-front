@@ -77,8 +77,13 @@ export default function TeacherMessagesPage() {
       try {
         const response = await teacherService.getGroupsWithStudents();
         const list = response || [];
+        const openableGroups = list.filter(
+          (g: any) => g.has_chat !== false && g.has_chat !== 0 && g.has_chat !== "0"
+        );
+        setHasLockedGroups(list.length > openableGroups.length);
+
         const trackMap = new Map<number, { track_id: number; name: string; studentsMap: Map<number, TeacherGroupStudent> }>();
-        list.forEach((g: any) => {
+        openableGroups.forEach((g: any) => {
           const trackId = Number(g.track?.id ?? g.track_id);
           const trackName = g.track?.name;
           if (trackId && trackName) {
@@ -101,10 +106,6 @@ export default function TeacherMessagesPage() {
           course: { name: t("trackRoomSubtitle") },
           students: Array.from(tr.studentsMap.values()),
         }));
-        const openableGroups = list.filter(
-          (g: any) => g.has_chat !== false && g.has_chat !== 0 && g.has_chat !== "0"
-        );
-        setHasLockedGroups(list.length > openableGroups.length);
         const allRooms = [...trackRooms, ...openableGroups];
         setGroups(allRooms);
         if (allRooms.length > 0) {
