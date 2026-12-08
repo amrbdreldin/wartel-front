@@ -614,6 +614,8 @@
     "activeGroup": "Active Group",
     "students": "Students",
     "noGroupsFound": "No groups found",
+    "chatDisabledTitle": "Chat is closed for this group",
+    "chatDisabledDesc": "Chat has been disabled for this group by the administration.",
     "sendQuickReply": "Send quick reply",
     "noMessagesFound": "No messages match your search",
     "searchAnother": "Try searching with other words or view all messages.",

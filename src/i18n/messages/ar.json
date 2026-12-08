@@ -613,6 +613,8 @@
     "activeGroup": "المجموعة النشطة",
     "students": "الطلاب",
     "noGroupsFound": "لم يتم العثور على مجموعاتك",
+    "chatDisabledTitle": "المحادثة مغلقة لهذه المجموعة",
+    "chatDisabledDesc": "تم إغلاق المحادثة لهذه المجموعة من قِبل الإدارة.",
     "sendQuickReply": "إرسال رد سريع",
     "noMessagesFound": "لا توجد رسائل تطابق بحثك",
     "searchAnother": "جرب/ــي البحث بكلمات أخرى أو عرض كل الرسائل.",

@@ -109,6 +109,7 @@ export interface TeacherGroupStudent {
 export interface TeacherGroupWithStudents {
   group_id: number;
   name: string;
+  has_chat?: boolean;
   track_id: string;
   course_id: string;
   track: {

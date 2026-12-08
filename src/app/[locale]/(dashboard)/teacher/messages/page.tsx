@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { BookOpen, Users, X, ChevronDown } from "lucide-react";
+import { BookOpen, Users, X, ChevronDown, Lock } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -34,6 +34,7 @@ interface TeacherGroupStudent {
 interface TeacherGroupWithStudents {
   group_id: number | string;
   name: string;
+  has_chat?: boolean;
   students: TeacherGroupStudent[];
   track_id?: number | string;
   is_track_room?: boolean;
@@ -47,6 +48,7 @@ export default function TeacherMessagesPage() {
   const { user } = useAuth();
   const [groups, setGroups] = useState<TeacherGroupWithStudents[]>([]);
   const [activeGroup, setActiveGroup] = useState<TeacherGroupWithStudents | null>(null);
+  const [hasLockedGroups, setHasLockedGroups] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -92,16 +94,23 @@ export default function TeacherMessagesPage() {
         const trackRooms: TeacherGroupWithStudents[] = Array.from(trackMap.values()).map((tr) => ({
           group_id: `track_${tr.track_id}`,
           name: `${t("trackRoomPrefix")}: ${tr.name}`,
+          has_chat: true,
           is_track_room: true,
           track_id: tr.track_id,
           track: { id: tr.track_id, name: tr.name },
           course: { name: t("trackRoomSubtitle") },
           students: Array.from(tr.studentsMap.values()),
         }));
-        const allRooms = [...trackRooms, ...list];
+        const openableGroups = list.filter(
+          (g: any) => g.has_chat !== false && g.has_chat !== 0 && g.has_chat !== "0"
+        );
+        setHasLockedGroups(list.length > openableGroups.length);
+        const allRooms = [...trackRooms, ...openableGroups];
         setGroups(allRooms);
         if (allRooms.length > 0) {
-          setActiveGroup(list[0] || allRooms[0]);
+          setActiveGroup(openableGroups[0] || allRooms[0]);
+        } else {
+          setActiveGroup(null);
         }
       } catch (error) {
         console.error("Error loading teacher groups:", error);
@@ -120,6 +129,7 @@ export default function TeacherMessagesPage() {
       if (!user?.id) return;
       try {
         for (const group of groups) {
+          if (group.has_chat === false) continue;
           const groupRef = doc(db, "groups_chats", String(group.group_id));
           const studentsMapped = group.students.map((s) => ({
             id: String(s.student_id),
@@ -205,7 +215,7 @@ export default function TeacherMessagesPage() {
     replyToContent?: string,
     replyToMediaType?: string
   ) => {
-    if (!activeGroup || !user) return;
+    if (!activeGroup || activeGroup.has_chat === false || !user) return;
     const groupIdStr = String(activeGroup.group_id);
 
     try {
@@ -275,11 +285,19 @@ export default function TeacherMessagesPage() {
       <div className="flex h-[70vh] items-center justify-center px-4">
         <div className="max-w-md text-center space-y-6">
           <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mx-auto shadow-inner">
-            <X className="w-10 h-10 text-muted-foreground" />
+            {hasLockedGroups ? (
+              <Lock className="w-10 h-10 text-muted-foreground" />
+            ) : (
+              <X className="w-10 h-10 text-muted-foreground" />
+            )}
           </div>
           <div>
-            <h4 className="text-xl font-bold text-foreground mb-2">{t("noGroupsFound")}</h4>
-            <p className="text-muted-foreground">{t("searchAnother")}</p>
+            <h4 className="text-xl font-bold text-foreground mb-2">
+              {hasLockedGroups ? t("chatDisabledTitle") : t("noGroupsFound")}
+            </h4>
+            <p className="text-muted-foreground">
+              {hasLockedGroups ? t("chatDisabledDesc") : t("searchAnother")}
+            </p>
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { X, BookOpen, ChevronDown } from "lucide-react";
+import { X, BookOpen, ChevronDown, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { useState, useEffect } from "react";
@@ -31,6 +31,7 @@ import type { RootState } from "@/store";
 interface GroupChatMetadata {
   group_id: number | string;
   group_name: string;
+  has_chat?: boolean;
   is_active: string;
   teacher_id?: string | number | null;
   is_track_room?: boolean;
@@ -43,6 +44,7 @@ export default function MessagesPage() {
   const { user } = useAuth();
   const [groups, setGroups] = useState<GroupChatMetadata[]>([]);
   const [activeGroup, setActiveGroup] = useState<GroupChatMetadata | null>(null);
+  const [hasLockedGroups, setHasLockedGroups] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -75,6 +77,7 @@ export default function MessagesPage() {
         const mappedGroups: GroupChatMetadata[] = joinedGroups.map((g: {
           group_id: number;
           group_name: string;
+          has_chat?: boolean | number | string;
           track_id?: number | null;
           track_name?: string | null;
           is_active: string;
@@ -85,6 +88,7 @@ export default function MessagesPage() {
         }) => ({
           group_id: g.group_id,
           group_name: g.group_name,
+          has_chat: g.has_chat !== false && g.has_chat !== 0 && g.has_chat !== "0",
           track_id: g.track_id ?? null,
           track_name: g.track_name ?? null,
           is_active: g.is_active,
@@ -97,6 +101,7 @@ export default function MessagesPage() {
             trackRoomsMap.set(g.track_id, {
               group_id: `track_${g.track_id}`,
               group_name: `${t("trackRoomPrefix")}: ${g.track_name}`,
+              has_chat: true,
               is_active: "1",
               is_track_room: true,
               track_id: g.track_id,
@@ -105,10 +110,15 @@ export default function MessagesPage() {
           }
         });
 
-        const allRooms = [...Array.from(trackRoomsMap.values()), ...mappedGroups];
+        const openableGroups = mappedGroups.filter((g) => g.has_chat !== false);
+        setHasLockedGroups(mappedGroups.length > openableGroups.length);
+
+        const allRooms = [...Array.from(trackRoomsMap.values()), ...openableGroups];
         setGroups(allRooms);
         if (allRooms.length > 0) {
-          setActiveGroup(mappedGroups[0] || allRooms[0]);
+          setActiveGroup(openableGroups[0] || allRooms[0]);
+        } else {
+          setActiveGroup(null);
         }
       } catch (error) {
         console.error("Error loading student groups:", error);
@@ -121,10 +131,10 @@ export default function MessagesPage() {
 
   // 2. Self-Healing Group & Student Registry in Firestore
   useEffect(() => {
-    if (!activeGroup || !user) return;
+    if (!activeGroup || activeGroup.has_chat === false || !user) return;
 
     async function registerStudentInFirestore() {
-      if (!user?.id || !activeGroup) return;
+      if (!user?.id || !activeGroup || activeGroup.has_chat === false) return;
       const { group_id, group_name, teacher_id } = activeGroup;
       const groupRef = doc(db, "groups_chats", String(group_id));
       try {
@@ -232,7 +242,7 @@ export default function MessagesPage() {
     replyToContent?: string,
     replyToMediaType?: string
   ) => {
-    if (!activeGroup || !user) return;
+    if (!activeGroup || activeGroup.has_chat === false || !user) return;
     const groupIdStr = String(activeGroup.group_id);
 
     try {
@@ -316,11 +326,19 @@ export default function MessagesPage() {
       <div className="flex h-[70vh] items-center justify-center px-4">
         <div className="max-w-md text-center space-y-6">
           <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mx-auto shadow-inner">
-            <X className="w-10 h-10 text-muted-foreground" />
+            {hasLockedGroups ? (
+              <Lock className="w-10 h-10 text-muted-foreground" />
+            ) : (
+              <X className="w-10 h-10 text-muted-foreground" />
+            )}
           </div>
           <div>
-            <h4 className="text-xl font-bold text-foreground mb-2">{t("noGroupsFound")}</h4>
-            <p className="text-muted-foreground">{t("searchAnother")}</p>
+            <h4 className="text-xl font-bold text-foreground mb-2">
+              {hasLockedGroups ? t("chatDisabledTitle") : t("noGroupsFound")}
+            </h4>
+            <p className="text-muted-foreground">
+              {hasLockedGroups ? t("chatDisabledDesc") : t("searchAnother")}
+            </p>
           </div>
         </div>
       </div>

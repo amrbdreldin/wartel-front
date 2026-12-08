@@ -471,6 +471,7 @@ export interface ExamDegreeRecord {
 export interface JoinedGroupRecord {
   group_id: number;
   group_name: string;
+  has_chat?: boolean;
   track_id?: number | null;
   track_name?: string | null;
   is_active: string;
