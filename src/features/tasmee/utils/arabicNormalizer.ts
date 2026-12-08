@@ -12,6 +12,16 @@ const WAW_DAGGER_REGEX = /و\u0670/g;
 const NON_ARABIC_LETTERS_REGEX = /[^\u0621-\u064A\s]/g;
 const STANDALONE_WAQF_REGEX = /^[ۖۗۘۙۚۛۜ۞۩]+$/;
 
+const MUQATTAAT_SPOKEN_VARIANTS: Record<string, string[]> = {
+  يس: ["ياسين"],
+  طه: ["طاها"],
+  حم: ["حاميم"],
+  طس: ["طاسين"],
+  ق: ["قاف"],
+  ص: ["صاد"],
+  ن: ["نون"],
+};
+
 function normalizeBaseLetters(text: string): string {
   return text
     .replace(/[أإآٱ]/g, "ا")
@@ -95,10 +105,17 @@ export function buildWordMatchVariants(
   }
 
   // Handle common spoken prefix/hamza variations (e.g. "ها" vs "ه", trailing "ء")
+  // and spoken letter-name forms of Muqatta'at (e.g. "يس" -> "ياسين")
   for (const v of Array.from(variants)) {
     if (v.includes("ء")) {
       const noHamza = v.replace(/ء/g, "");
       if (noHamza.length >= 2) variants.add(noHamza);
+    }
+    const spokenForms = MUQATTAAT_SPOKEN_VARIANTS[v];
+    if (spokenForms) {
+      for (const spoken of spokenForms) {
+        variants.add(spoken);
+      }
     }
   }
 

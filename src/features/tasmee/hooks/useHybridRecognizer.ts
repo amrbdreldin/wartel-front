@@ -17,6 +17,13 @@ const ASSIST_COOLDOWN_MS = 1600;
 const MISMATCH_COOLDOWN_MS = 1400;
 const ASSIST_RESULT_INDEX_BASE = 1_000_000;
 
+function isMobileMicExclusive(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  if (/Android|iPhone|iPad|iPod/i.test(ua)) return true;
+  return navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+}
+
 function resampleTo16k(input: Float32Array, inputRate: number): Float32Array {
   if (inputRate === TARGET_SAMPLE_RATE) {
     return new Float32Array(input);
@@ -189,6 +196,7 @@ export function useHybridRecognizer({
   }, []);
 
   const warmupModel = useCallback(async () => {
+    if (isMobileMicExclusive()) return;
     clearPollTimer();
     const initial = await fetchModelStatus(true);
     if (initial === "ready" || initial === "error") return;
@@ -339,6 +347,12 @@ export function useHybridRecognizer({
     hasSpeechSinceLastAssistRef.current = false;
 
     webSpeech.start();
+
+    if (isMobileMicExclusive()) {
+      clearStallTimer();
+      return;
+    }
+
     void warmupModel();
     void startPassiveCapture();
 
@@ -387,6 +401,7 @@ export function useHybridRecognizer({
   }, []);
 
   const notifyMismatch = useCallback(() => {
+    if (isMobileMicExclusive()) return;
     if (
       activeSessionRef.current &&
       !inFlightAssistRef.current &&

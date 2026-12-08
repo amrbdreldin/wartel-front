@@ -107,7 +107,9 @@ function TasmeeSession({
   const wordsRef = useRef<TasmeeWord[]>(flatWords);
   const statusesRef = useRef<WordStatus[]>(wordStatuses);
   const cursorRef = useRef<number>(0);
-  const consumedPerResultRef = useRef<Map<number, number>>(new Map());
+  const consumedPerResultRef = useRef<
+    Map<number, { count: number; prefix: string[] }>
+  >(new Map());
   const hybridNotifyProgressRef = useRef<(() => void) | null>(null);
   const hybridNotifyMismatchRef = useRef<(() => void) | null>(null);
 
@@ -123,10 +125,21 @@ function TasmeeSession({
       const currentCursor = cursorRef.current;
       if (currentCursor >= words.length) return;
 
-      const tokenOffset =
+      const primaryNormalized = normalizeArabic(alternatives[0] ?? "");
+      const primaryTokens = primaryNormalized
+        ? primaryNormalized.split(" ").filter(Boolean)
+        : [];
+      const prevConsumed =
         resultIndex !== undefined
-          ? consumedPerResultRef.current.get(resultIndex) ?? 0
-          : 0;
+          ? consumedPerResultRef.current.get(resultIndex)
+          : undefined;
+      const isPrefixIntact =
+        prevConsumed !== undefined &&
+        primaryTokens.length >= prevConsumed.count &&
+        prevConsumed.prefix.every(
+          (tok, idx) => primaryTokens[idx] === tok
+        );
+      const tokenOffset = isPrefixIntact ? prevConsumed.count : 0;
 
       const result = alignSpokenTranscript({
         words,
@@ -139,10 +152,17 @@ function TasmeeSession({
 
       if (result.matchedWordsCount > 0 || result.skippedAdded > 0) {
         if (resultIndex !== undefined) {
-          consumedPerResultRef.current.set(
-            resultIndex,
-            tokenOffset + result.consumedTokensCount
-          );
+          const nextCount = tokenOffset + result.consumedTokensCount;
+          consumedPerResultRef.current.set(resultIndex, {
+            count: nextCount,
+            prefix: primaryTokens.slice(0, nextCount),
+          });
+          if (consumedPerResultRef.current.size > 40) {
+            const oldestKey = consumedPerResultRef.current.keys().next().value;
+            if (oldestKey !== undefined) {
+              consumedPerResultRef.current.delete(oldestKey);
+            }
+          }
         }
         statusesRef.current = result.updatedStatuses;
         cursorRef.current = result.nextCursor;

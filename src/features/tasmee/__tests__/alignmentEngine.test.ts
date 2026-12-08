@@ -38,6 +38,35 @@ describe("arabicNormalizer", () => {
     expect(isMuqattaatWord(buildWordMatchVariants("كٓهيعٓصٓ", "كهيعص"))).toBe(true);
     expect(isMuqattaatWord(buildWordMatchVariants("ٱلرَّحْمَـٰنِ", "الرحمن"))).toBe(false);
   });
+
+  it("includes spoken letter-name variants for Muqatta'at and aligns them", () => {
+    const ysVariants = buildWordMatchVariants("يسٓ", "يس");
+    expect(ysVariants).toContain("ياسين");
+    expect(isWordMatch("ياسين", ysVariants)).toBe(true);
+
+    const hmVariants = buildWordMatchVariants("حمٓ", "حم");
+    expect(hmVariants).toContain("حاميم");
+
+    const hmWord: TasmeeWord[] = [
+      {
+        id: "40:1:0",
+        ayahNumber: 1,
+        wordIndexInAyah: 0,
+        globalIndex: 0,
+        uthmaniText: "حمٓ",
+        matchVariants: hmVariants,
+      },
+    ];
+    const alignedHm = alignSpokenTranscript({
+      words: hmWord,
+      cursor: 0,
+      wordStatuses: ["hidden"],
+      transcriptAlternatives: ["حا ميم"],
+      isFinal: true,
+    });
+    expect(alignedHm.nextCursor).toBe(1);
+    expect(alignedHm.updatedStatuses).toEqual(["revealed"]);
+  });
 });
 
 describe("alignSpokenTranscript", () => {
