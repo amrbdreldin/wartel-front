@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node --max-old-space-size=1536 ./node_modules/next/dist/bin/next build --webpack",
-    "start": "NODE_OPTIONS='--max-old-space-size=512' next start",
+    "build": "node --max-old-space-size=1536 ./node_modules/next/dist/bin/next build --webpack && node scripts/prepare-standalone.mjs",
+    "start": "HOSTNAME=0.0.0.0 PORT=${PORT:-3000} NODE_OPTIONS='--max-old-space-size=1536' node .next/standalone/server.js",
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest"
