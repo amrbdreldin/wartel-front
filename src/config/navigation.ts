@@ -1,6 +1,6 @@
 import { UserRole } from "@/types/enums";
 import {
-  AlertTriangle, Baby, Bell, CalendarCheck, FileText, GraduationCap, Headphones, HelpCircle, LayoutDashboard, Library, MessageSquare, User, UserPlus, Users, Scroll,
+  AlertTriangle, Baby, Bell, CalendarCheck, ClipboardCheck, FileText, Headphones, HelpCircle, LayoutDashboard, Library, MessageSquare, User, UserPlus, Users, Scroll,
   type LucideIcon
 } from "lucide-react";
 
@@ -57,7 +57,7 @@ const studentNavigation: NavGroup[] = [
       { labelKey: "common.profile", href: "/student/[userId]/profile-details", icon: User },
       // { labelKey: "nav.tamam", href: "/student/tamam", icon: BookOpen },
       { labelKey: "nav.werd", href: "/student/werd", icon: Scroll },
-      { labelKey: "nav.grades", href: "/student/grades", icon: GraduationCap },
+      { labelKey: "nav.examsAndGrades", href: "/student/grades", icon: ClipboardCheck },
       { labelKey: "nav.myGroups", href: "/student/my-groups", icon: Users },
       { labelKey: "nav.availableGroups", href: "/student/available-groups", icon: UserPlus },
       { labelKey: "nav.previousSessions", href: "/student/previous-sessions", icon: CalendarCheck },

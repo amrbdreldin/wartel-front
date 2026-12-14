@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { BookOpen, Calendar, MessageSquareQuote, Sparkles, User } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -11,9 +12,13 @@ import { formatMark, scoreToPercent } from "@/utils/format";
 export function ExamList({
   examResults,
   totalMarksByExam = {},
+  emptyMessage,
+  emptyAction,
 }: {
   examResults: ExamResult[];
   totalMarksByExam?: Record<string, string>;
+  emptyMessage?: string;
+  emptyAction?: ReactNode;
 }) {
   const t = useTranslations();
   const params = useParams();
@@ -24,11 +29,18 @@ export function ExamList({
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-400">
         {examResults.length > 0 ? (
           examResults.map((result) => {
-            const totalMarks = totalMarksByExam[String(result.exam?.id)] ?? result.exam?.total_marks;
+            const totalMarks =
+              (result.exam?.id != null ? totalMarksByExam[String(result.exam.id)] : undefined) ??
+              result.exam?.total_marks;
             const percentage = scoreToPercent(result.score, totalMarks);
             const isFailed = percentage < 50;
             const examId = result.exam?.id;
             const isSelfExam = Boolean(result.exam?.is_self_exam);
+            const isOral =
+              Boolean(result.exam?.is_oral) ||
+              Boolean(result.is_session_exam) ||
+              Boolean(result.session?.id);
+            const examPercentage = Number(result.exam?.exam_percentage ?? 0);
 
             return (
               <div
@@ -36,7 +48,7 @@ export function ExamList({
                 className={cn(
                   "bg-card rounded-3xl p-6 md:p-8 border shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 mb-6 group relative overflow-hidden",
                   isSelfExam
-                    ? "border-violet-500/35 border-s-4 border-s-violet-500"
+                    ? "border-primary/35 border-s-4 border-s-primary"
                     : "border-border/50"
                 )}
               >
@@ -70,9 +82,14 @@ export function ExamList({
                       <div className="flex flex-wrap items-center gap-2 mb-1">
                         <h6 className="font-bold text-lg text-foreground">{result.exam?.title}</h6>
                         {isSelfExam && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-primary/15 text-primary border border-primary/30">
                             <Sparkles className="w-3 h-3 shrink-0" />
                             <span>{t("student.selfExamBadge")}</span>
+                          </span>
+                        )}
+                        {!isSelfExam && !isOral && examPercentage > 0 && (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
+                            {t("student.examWeightLabel", { percent: examPercentage })}
                           </span>
                         )}
                       </div>
@@ -118,8 +135,9 @@ export function ExamList({
             );
           })
         ) : (
-          <div className="text-center py-12 text-muted-foreground border border-dashed border-border rounded-3xl">
-            {t("common.noData")}
+          <div className="flex flex-col items-center justify-center text-center py-12 px-6 text-muted-foreground border border-dashed border-border rounded-3xl bg-muted/10 gap-4">
+            <p className="text-sm font-semibold">{emptyMessage || t("common.noData")}</p>
+            {emptyAction}
           </div>
         )}
       </div>

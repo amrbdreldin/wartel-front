@@ -1,7 +1,7 @@
 "use client";
 
 import Cookies from "js-cookie";
-import { REFRESH_TOKEN_KEY, TOKEN_KEY, USER_KEY, PARENT_TOKEN_KEY, PARENT_REFRESH_TOKEN_KEY, PARENT_USER_KEY } from "@/lib/constants";
+import { COOKIE_EXPIRY_DAYS, REFRESH_TOKEN_KEY, TOKEN_KEY, USER_KEY, PARENT_TOKEN_KEY, PARENT_REFRESH_TOKEN_KEY, PARENT_USER_KEY } from "@/lib/constants";
 import type { AppDispatch, RootState } from "@/store";
 import {
     logout as logoutAction, selectAccessToken, selectIsAuthenticated, selectUser, setCredentials
@@ -39,9 +39,9 @@ export function useAuth() {
         else if (roleIdStr === "5") user.role = UserRole.PARENT;
       }
 
-      Cookies.set(TOKEN_KEY, data.accessToken, { expires: 365, path: "/", secure: isSecure, sameSite: "lax" }); 
-      Cookies.set(REFRESH_TOKEN_KEY, data.refreshToken, { expires: 365, path: "/", secure: isSecure, sameSite: "lax" });
-      Cookies.set(USER_KEY, JSON.stringify(user), { expires: 365, path: "/", secure: isSecure, sameSite: "lax" });
+      Cookies.set(TOKEN_KEY, data.accessToken, { expires: COOKIE_EXPIRY_DAYS, path: "/", secure: isSecure, sameSite: "lax" }); 
+      Cookies.set(REFRESH_TOKEN_KEY, data.refreshToken, { expires: COOKIE_EXPIRY_DAYS, path: "/", secure: isSecure, sameSite: "lax" });
+      Cookies.set(USER_KEY, JSON.stringify(user), { expires: COOKIE_EXPIRY_DAYS, path: "/", secure: isSecure, sameSite: "lax" });
       
       // Update Redux
       dispatch(setCredentials({ ...data, user }));
@@ -58,11 +58,11 @@ export function useAuth() {
       const currentUser = Cookies.get(USER_KEY);
       
       if (currentToken && currentUser) {
-        Cookies.set(PARENT_TOKEN_KEY, currentToken, { expires: 365, path: "/", secure: isSecure, sameSite: "lax" });
+        Cookies.set(PARENT_TOKEN_KEY, currentToken, { expires: COOKIE_EXPIRY_DAYS, path: "/", secure: isSecure, sameSite: "lax" });
         if (currentRefresh) {
-          Cookies.set(PARENT_REFRESH_TOKEN_KEY, currentRefresh, { expires: 365, path: "/", secure: isSecure, sameSite: "lax" });
+          Cookies.set(PARENT_REFRESH_TOKEN_KEY, currentRefresh, { expires: COOKIE_EXPIRY_DAYS, path: "/", secure: isSecure, sameSite: "lax" });
         }
-        Cookies.set(PARENT_USER_KEY, currentUser, { expires: 365, path: "/", secure: isSecure, sameSite: "lax" });
+        Cookies.set(PARENT_USER_KEY, currentUser, { expires: COOKIE_EXPIRY_DAYS, path: "/", secure: isSecure, sameSite: "lax" });
       }
 
       login(data);

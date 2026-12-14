@@ -137,13 +137,15 @@ export interface ExamCourseDetails {
   name: string;
 }
 
-export interface ExamDetails {
-  id: number;
+export interface ExamResultExamDetails {
+  id: number | null;
   title: string;
   description: string | null;
-  total_marks?: string | number;
+  total_marks?: string | number | null;
+  exam_percentage?: number | null;
+  is_oral?: boolean;
   is_self_exam?: boolean;
-  course: ExamCourseDetails;
+  course: ExamCourseDetails | null;
 }
 
 export interface ExamGroupDetails {
@@ -154,16 +156,18 @@ export interface ExamGroupDetails {
 export interface ExamSessionDetails {
   id: number;
   scheduled_at: string;
-  group: ExamGroupDetails;
+  group: ExamGroupDetails | null;
 }
 
 export interface ExamResult {
-  exam_result_id: number;
+  exam_result_id: number | string;
   score: number;
   created_at: string;
-  comment: string;
-  exam: ExamDetails;
-  session: ExamSessionDetails;
+  comment: string | null;
+  is_session_exam?: boolean;
+  degree_name?: string | null;
+  exam: ExamResultExamDetails | null;
+  session: ExamSessionDetails | null;
 }
 
 export interface ExamGradesResponseData {
@@ -408,12 +412,20 @@ export interface ExamResultData {
   questions: ExamResultQuestion[];
 }
 
+export interface SelfExamLessonOption {
+  lesson_id: number;
+  lesson_name: string;
+  total_questions: number;
+  unanswered_questions_count: number;
+}
+
 export interface SelfExamCourseOption {
   course_id: number;
   course_name: string;
   total_questions: number;
   unanswered_questions_count: number;
   is_primary_subject: boolean;
+  lessons?: SelfExamLessonOption[];
 }
 
 export interface SelfExamOptionsResponse {
@@ -423,6 +435,7 @@ export interface SelfExamOptionsResponse {
 
 export interface CreateSelfExamPayload {
   course_id: number;
+  lesson_id?: number | null;
   question_count: number;
   title?: string;
 }
@@ -431,6 +444,7 @@ export interface CreateSelfExamResponse {
   exam_id: number;
   title: string;
   course_name: string;
+  lesson_name?: string | null;
   questions_count: number;
   total_marks: number;
   is_self_exam: boolean;

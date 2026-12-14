@@ -22,8 +22,8 @@ export function LatestGradeCard({ lastGrade, locale }: LatestGradeCardProps) {
     <div className="bg-card rounded-3xl p-6 border border-border/50 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.05)] dark:hover:shadow-[0_20px_40px_rgb(0,0,0,0.25)] hover:-translate-y-1.5 transition-all duration-500 group flex flex-col text-center h-full relative overflow-hidden">
       
       {/* Premium glow effects */}
-      <div className="absolute -right-20 -top-20 w-44 h-44 bg-accent/5 rounded-full blur-3xl pointer-events-none group-hover:bg-accent/10 transition-colors duration-500" />
-      <div className="absolute -left-20 -bottom-20 w-44 h-44 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors duration-500" />
+      <div className="hidden md:block absolute -right-20 -top-20 w-44 h-44 bg-accent/5 rounded-full blur-3xl pointer-events-none group-hover:bg-accent/10 transition-colors duration-500" />
+      <div className="hidden md:block absolute -left-20 -bottom-20 w-44 h-44 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors duration-500" />
 
       {/* Icon Container */}
       <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-accent/20 to-accent/5 text-accent border border-accent/15 flex items-center justify-center text-2xl mb-4 mx-auto group-hover:rotate-12 group-hover:scale-115 transition-all duration-500 shadow-[0_8px_20px_rgba(237,138,34,0.05)]">
@@ -47,9 +47,9 @@ export function LatestGradeCard({ lastGrade, locale }: LatestGradeCardProps) {
               ? "border-amber-500/20 bg-amber-500/5 dark:bg-amber-500/10"
               : "border-accent/20 bg-accent/5 dark:bg-accent/10"
           )}>
-            {/* Elegant glowing background layer inside gauge */}
+            {/* Subtle background fill inside gauge */}
             <div className={cn(
-              "absolute inset-0 rounded-full blur-md opacity-20 mix-blend-screen pointer-events-none",
+              "absolute inset-0 rounded-full opacity-10 pointer-events-none",
               isFailed ? "bg-amber-500" : "bg-accent"
             )} />
 

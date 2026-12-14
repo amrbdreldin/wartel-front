@@ -34,8 +34,8 @@ export function AdHeader({ ad, className, onDismiss }: AdHeaderProps) {
       )}
     >
       {/* Decorative blobs */}
-      <div aria-hidden="true" className="pointer-events-none absolute -top-12 -end-12 h-44 w-44 rounded-full bg-primary/10 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-12 -start-12 h-44 w-44 rounded-full bg-secondary/10 blur-3xl" />
+      <div aria-hidden="true" className="hidden md:block pointer-events-none absolute -top-12 -end-12 h-44 w-44 rounded-full bg-primary/10 blur-3xl" />
+      <div aria-hidden="true" className="hidden md:block pointer-events-none absolute -bottom-12 -start-12 h-44 w-44 rounded-full bg-secondary/10 blur-3xl" />
 
       <button
         type="button"

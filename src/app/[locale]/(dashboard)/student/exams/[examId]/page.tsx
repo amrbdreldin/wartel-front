@@ -289,7 +289,7 @@ export default function TakeExamPage() {
               {exam.title}
             </h2>
             {exam.is_self_exam && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-primary/15 text-primary border border-primary/30">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
                 <span>{t("student.selfExamBadge")}</span>
               </span>

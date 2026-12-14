@@ -9,29 +9,12 @@ self.addEventListener("install", () => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      let hadLegacyCaches = false;
       // Purge all legacy Workbox caches (pages, pages-rsc, workbox-precache, static-style-assets, etc.)
       if ("caches" in self) {
         const cacheNames = await caches.keys();
-        hadLegacyCaches = cacheNames.length > 0;
         await Promise.all(cacheNames.map((name) => caches.delete(name)));
       }
       await self.clients.claim();
-
-      // If upgrading from a legacy cached SW, navigate open windows once so stale unstyled HTML reloads cleanly
-      if (hadLegacyCaches) {
-        const clients = await self.clients.matchAll({
-          type: "window",
-          includeUncontrolled: true,
-        });
-        await Promise.all(
-          clients.map((client) =>
-            "navigate" in client && client.url
-              ? client.navigate(client.url).catch(() => {})
-              : Promise.resolve()
-          )
-        );
-      }
     })()
   );
 });

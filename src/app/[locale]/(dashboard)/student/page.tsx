@@ -91,7 +91,7 @@ export default function StudentDashboardPage() {
   const hasDecision = alerts.length > 0;
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-8">
       {/* Modals */}
       <ExcuseModal 
         isOpen={showExcuseModal} 

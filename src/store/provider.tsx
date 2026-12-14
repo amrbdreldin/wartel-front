@@ -1,13 +1,26 @@
 "use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Provider } from "react-redux";
 import { Toaster } from "sonner";
+import Cookies from "js-cookie";
 
+import {
+  COOKIE_EXPIRY_DAYS,
+  PARENT_REFRESH_TOKEN_KEY,
+  PARENT_TOKEN_KEY,
+  PARENT_USER_KEY,
+  REFRESH_TOKEN_KEY,
+  TOKEN_KEY,
+  USER_KEY,
+} from "@/lib/constants";
 import { getQueryClient } from "@/lib/react-query";
 import { store } from "@/store";
 import { FirebaseNotificationListener } from "@/components/providers/FirebaseNotificationListener";
+
+const COOKIE_RENEW_STORAGE_KEY = "wartel_cookie_renewed_at";
+const COOKIE_RENEW_INTERVAL_MS = 24 * 60 * 60 * 1000; // Once per day
 
 // ============================================================
 // Global Providers Wrapper
@@ -18,6 +31,48 @@ interface ProvidersProps {
 
 export default function Providers({ children }: ProvidersProps) {
   const [queryClient] = useState(() => getQueryClient());
+
+  // Sliding cookie renewal: browsers cap cookies at 400 days, so refresh their expiry
+  // once a day while the user is active to preserve the 5-year backend session.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const token = Cookies.get(TOKEN_KEY);
+    if (!token) return;
+
+    try {
+      const lastRenewed = Number(localStorage.getItem(COOKIE_RENEW_STORAGE_KEY) || "0");
+      if (Date.now() - lastRenewed < COOKIE_RENEW_INTERVAL_MS) {
+        return;
+      }
+      localStorage.setItem(COOKIE_RENEW_STORAGE_KEY, String(Date.now()));
+    } catch {
+      // Proceed even if localStorage is restricted
+    }
+
+    const isSecure = window.location.protocol === "https:";
+    const cookieOpts: Cookies.CookieAttributes = {
+      expires: COOKIE_EXPIRY_DAYS,
+      path: "/",
+      secure: isSecure,
+      sameSite: "lax",
+    };
+
+    const keys = [
+      TOKEN_KEY,
+      REFRESH_TOKEN_KEY,
+      USER_KEY,
+      PARENT_TOKEN_KEY,
+      PARENT_REFRESH_TOKEN_KEY,
+      PARENT_USER_KEY,
+    ];
+    for (const key of keys) {
+      const val = Cookies.get(key);
+      if (val) {
+        Cookies.set(key, val, cookieOpts);
+      }
+    }
+  }, []);
 
   return (
     <Provider store={store}>

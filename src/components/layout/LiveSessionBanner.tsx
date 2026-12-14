@@ -33,7 +33,7 @@ export function LiveSessionBanner() {
       {/* Site pattern overlay (same as PromoBanner) */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-15 mix-blend-overlay"
+        className="pointer-events-none absolute inset-0 opacity-10"
         style={{ backgroundImage: "url('/pattern.png')", backgroundRepeat: "repeat", backgroundSize: "120px" }}
       />
 

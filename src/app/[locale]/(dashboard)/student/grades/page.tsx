@@ -1,15 +1,36 @@
 "use client";
 
 import { useState } from "react";
-import { Trophy, Sprout, Sparkles } from "lucide-react";
+import { Award, ClipboardList, Mic, Sparkles, Sprout, Trophy } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "next-intl";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { studentService } from "@/services/student.service";
+import { cn } from "@/lib/utils";
+import type { ExamResult } from "@/types/student.types";
 import { scoreToPercent } from "@/utils/format";
 import { ScoreBanner } from "./_components/ScoreBanner";
 import { ExamList } from "./_components/ExamList";
 import { CreateSelfExamModal } from "./_components/CreateSelfExamModal";
+
+type ExamTabKey = "final" | "other" | "oral" | "personal";
+
+function classifyExamResult(result: ExamResult): ExamTabKey {
+  if (Boolean(result.exam?.is_self_exam)) {
+    return "personal";
+  }
+  if (
+    Boolean(result.exam?.is_oral) ||
+    Boolean(result.is_session_exam) ||
+    Boolean(result.session?.id)
+  ) {
+    return "oral";
+  }
+  if (Number(result.exam?.exam_percentage ?? 0) > 0) {
+    return "final";
+  }
+  return "other";
+}
 
 // ============================================================
 // Student Grades & Evaluations Page
@@ -18,6 +39,7 @@ import { CreateSelfExamModal } from "./_components/CreateSelfExamModal";
 export default function GradesPage() {
   const t = useTranslations();
   const [showSelfExamModal, setShowSelfExamModal] = useState(false);
+  const [selectedTab, setSelectedTab] = useState<ExamTabKey | null>(null);
 
   const { data, isLoading: isGradesLoading, isError, error } = useQuery({
     queryKey: ["student-exam-grades"],
@@ -26,9 +48,15 @@ export default function GradesPage() {
 
   const examResults = data?.data?.exam_results || [];
 
-  // /exam-grades returns the raw score (e.g. 6) without the exam's total marks, so pull
-  // total_marks from each exam's result (same query key as the result page → shared cache)
-  const examIds = [...new Set(examResults.map((r) => r.exam?.id).filter(Boolean))];
+  // /exam-grades may omit total_marks on older endpoints; only fetch per-exam result
+  // when exam.id is present and total_marks is missing (skip session oral exams).
+  const examIds = [
+    ...new Set(
+      examResults
+        .filter((r) => r.exam?.id != null && r.exam.total_marks == null)
+        .map((r) => r.exam!.id!)
+    ),
+  ];
   const resultQueries = useQueries({
     queries: examIds.map((examId) => ({
       queryKey: ["student-exam-result", String(examId)],
@@ -111,11 +139,37 @@ export default function GradesPage() {
   }
 
   const percentages = examResults.map((r) =>
-    scoreToPercent(r.score, totalMarksByExam[String(r.exam?.id)] ?? r.exam?.total_marks)
+    scoreToPercent(
+      r.score,
+      (r.exam?.id != null ? totalMarksByExam[String(r.exam.id)] : undefined) ?? r.exam?.total_marks
+    )
   );
   const averageScore = percentages.length
     ? Math.round(percentages.reduce((sum, p) => sum + p, 0) / percentages.length)
     : 0;
+
+  const groupedExams: Record<ExamTabKey, ExamResult[]> = {
+    final: [],
+    other: [],
+    oral: [],
+    personal: [],
+  };
+  for (const result of examResults) {
+    groupedExams[classifyExamResult(result)].push(result);
+  }
+
+  const defaultTab: ExamTabKey =
+    (["final", "oral", "other", "personal"] as const).find(
+      (k) => groupedExams[k].length > 0
+    ) ?? "final";
+  const activeTab = selectedTab ?? defaultTab;
+
+  const tabs: { key: ExamTabKey; label: string; icon: typeof Award; count: number }[] = [
+    { key: "final", label: t("student.examTabFinal"), icon: Award, count: groupedExams.final.length },
+    { key: "other", label: t("student.examTabOther"), icon: ClipboardList, count: groupedExams.other.length },
+    { key: "oral", label: t("student.examTabOral"), icon: Mic, count: groupedExams.oral.length },
+    { key: "personal", label: t("student.examTabPersonal"), icon: Sparkles, count: groupedExams.personal.length },
+  ];
 
   return (
     <div className="space-y-10 animate-in fade-in duration-500">
@@ -134,7 +188,7 @@ export default function GradesPage() {
         <button
           type="button"
           onClick={() => setShowSelfExamModal(true)}
-          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-black text-sm shadow-md shadow-violet-600/20 transition-all cursor-pointer shrink-0"
+          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-black text-sm shadow-md shadow-primary/20 transition-all cursor-pointer shrink-0"
         >
           <Sparkles className="w-4 h-4" />
           <span>{t("student.createSelfExamBtn")}</span>
@@ -153,7 +207,7 @@ export default function GradesPage() {
           <button
             type="button"
             onClick={() => setShowSelfExamModal(true)}
-            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-black text-sm shadow-md shadow-violet-600/20 transition-all cursor-pointer"
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-black text-sm shadow-md shadow-primary/20 transition-all cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
             <span>{t("student.createSelfExamBtn")}</span>
@@ -162,7 +216,64 @@ export default function GradesPage() {
       ) : (
         <div className="pb-16">
           <ScoreBanner averageScore={averageScore} />
-          <ExamList examResults={examResults} totalMarksByExam={totalMarksByExam} />
+
+          {/* Exam Category Tabs */}
+          <div
+            role="tablist"
+            aria-label={t("student.gradesAndEvaluationsRecord")}
+            className="mt-8 grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5"
+          >
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setSelectedTab(tab.key)}
+                  className={cn(
+                    "min-h-[44px] px-3.5 py-2.5 rounded-2xl border text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer",
+                    isActive
+                      ? "bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20"
+                      : "bg-card text-foreground/80 border-border/60 hover:bg-muted/50 hover:text-foreground"
+                  )}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{tab.label}</span>
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 rounded-full text-[11px] font-black shrink-0",
+                      isActive
+                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        : "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <ExamList
+            examResults={groupedExams[activeTab]}
+            totalMarksByExam={totalMarksByExam}
+            emptyMessage={t("student.noExamsInTab")}
+            emptyAction={
+              activeTab === "personal" ? (
+                <button
+                  type="button"
+                  onClick={() => setShowSelfExamModal(true)}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-black text-sm shadow-md shadow-primary/20 transition-all cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>{t("student.createSelfExamBtn")}</span>
+                </button>
+              ) : undefined
+            }
+          />
         </div>
       )}
     </div>

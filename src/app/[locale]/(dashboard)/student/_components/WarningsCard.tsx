@@ -95,8 +95,8 @@ export function WarningsCard({ alerts = [], locale }: WarningsCardProps) {
       <div className="absolute top-0 left-0 w-full h-[4px] bg-gradient-to-r from-red-600 via-amber-500 to-rose-500" />
 
       {/* Premium glow effects */}
-      <div className="absolute -right-20 -top-20 w-44 h-44 bg-destructive/5 rounded-full blur-3xl pointer-events-none group-hover:bg-destructive/10 transition-colors duration-500" />
-      <div className="absolute -left-20 -bottom-20 w-44 h-44 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors duration-500" />
+      <div className="hidden md:block absolute -right-20 -top-20 w-44 h-44 bg-destructive/5 rounded-full blur-3xl pointer-events-none group-hover:bg-destructive/10 transition-colors duration-500" />
+      <div className="hidden md:block absolute -left-20 -bottom-20 w-44 h-44 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors duration-500" />
 
       {/* Icon Container */}
       <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-destructive/20 to-destructive/5 text-destructive flex items-center justify-center text-2xl mb-4 group-hover:rotate-12 group-hover:scale-110 transition-all duration-500 border border-destructive/15 shadow-[0_8px_20px_rgba(239,68,68,0.05)]">

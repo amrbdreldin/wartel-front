@@ -36,7 +36,9 @@ export const USER_KEY = "wartel_user";
 export const PARENT_TOKEN_KEY = "wartel_parent_access_token";
 export const PARENT_REFRESH_TOKEN_KEY = "wartel_parent_refresh_token";
 export const PARENT_USER_KEY = "wartel_parent_user";
-export const SESSION_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24h
+/** Maximum cookie lifetime allowed by modern browsers (Chromium RFC 6265bis cap: 400 days) */
+export const COOKIE_EXPIRY_DAYS = 400;
+export const SESSION_EXPIRY_MS = 5 * 365 * 24 * 60 * 60 * 1000; // 5 years
 
 // Stale times (React Query)
 export const STALE_TIME = {

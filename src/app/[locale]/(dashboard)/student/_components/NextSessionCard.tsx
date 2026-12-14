@@ -72,8 +72,8 @@ export function NextSessionCard({ nextSession }: NextSessionCardProps) {
     <div className="bg-card rounded-3xl p-6 border border-border/50 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.05)] dark:hover:shadow-[0_20px_40px_rgb(0,0,0,0.25)] hover:-translate-y-1.5 transition-all duration-500 group flex flex-col h-full relative overflow-hidden">
 
       {/* Premium glow effects */}
-      <div className="absolute -right-20 -top-20 w-44 h-44 bg-success-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-success-500/10 transition-colors duration-500" />
-      <div className="absolute -left-20 -bottom-20 w-44 h-44 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors duration-500" />
+      <div className="hidden md:block absolute -right-20 -top-20 w-44 h-44 bg-success-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-success-500/10 transition-colors duration-500" />
+      <div className="hidden md:block absolute -left-20 -bottom-20 w-44 h-44 bg-primary/5 rounded-full blur-3xl pointer-events-none group-hover:bg-primary/10 transition-colors duration-500" />
 
       {/* Icon Container */}
       <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-success-500/20 to-success-500/5 text-success-600 flex items-center justify-center text-2xl mb-4 group-hover:rotate-12 group-hover:scale-115 transition-all duration-500 border border-success-500/15 shadow-[0_8px_20px_rgba(16,185,129,0.05)]">

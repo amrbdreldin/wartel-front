@@ -58,7 +58,7 @@ export function MyGroupsSection({ groups }: MyGroupsSectionProps) {
                 {/* Subtle Glow */}
                 <div
                   className={cn(
-                    "absolute -end-16 -top-16 w-36 h-36 rounded-full blur-3xl pointer-events-none transition-colors duration-500",
+                    "hidden md:block absolute -end-16 -top-16 w-36 h-36 rounded-full blur-3xl pointer-events-none transition-colors duration-500",
                     isMandatory
                       ? "bg-amber-500/5 group-hover:bg-amber-500/10"
                       : "bg-emerald-500/5 group-hover:bg-emerald-500/10"

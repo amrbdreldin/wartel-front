@@ -4,7 +4,16 @@ import axios, {
     type InternalAxiosRequestConfig
 } from "axios";
 import { toast } from "sonner";
-import { API_BASE_URL, REFRESH_TOKEN_KEY, TOKEN_KEY } from "./constants";
+import {
+  API_BASE_URL,
+  COOKIE_EXPIRY_DAYS,
+  PARENT_REFRESH_TOKEN_KEY,
+  PARENT_TOKEN_KEY,
+  PARENT_USER_KEY,
+  REFRESH_TOKEN_KEY,
+  TOKEN_KEY,
+  USER_KEY,
+} from "./constants";
 import Cookies from "js-cookie";
 
 
@@ -51,6 +60,31 @@ function isCurrentPagePublic(): boolean {
     cleanPath.startsWith("/forgot-password") ||
     cleanPath.startsWith("/instructions")
   );
+}
+
+let isRedirectingToLogin = false;
+
+function clearAuthCookies() {
+  Cookies.remove(TOKEN_KEY, { path: "/" });
+  Cookies.remove(REFRESH_TOKEN_KEY, { path: "/" });
+  Cookies.remove(USER_KEY, { path: "/" });
+  Cookies.remove(PARENT_TOKEN_KEY, { path: "/" });
+  Cookies.remove(PARENT_REFRESH_TOKEN_KEY, { path: "/" });
+  Cookies.remove(PARENT_USER_KEY, { path: "/" });
+}
+
+function getSafeLocale(): string {
+  if (typeof window === "undefined") return "ar";
+  const segment = window.location.pathname.split("/")[1];
+  return segment === "ar" || segment === "en" ? segment : "ar";
+}
+
+function redirectToLoginOnce() {
+  if (typeof window === "undefined" || isCurrentPagePublic() || isRedirectingToLogin) {
+    return;
+  }
+  isRedirectingToLogin = true;
+  window.location.replace(`/${getSafeLocale()}/login`);
 }
 
 // ============================================================
@@ -124,12 +158,8 @@ api.interceptors.response.use(
           // No refresh token – session is completely expired. Clean up.
           processQueue(new Error("No refresh token") as unknown as AxiosError, null);
           isRefreshing = false;
-          Cookies.remove(TOKEN_KEY, { path: "/" });
-          Cookies.remove(REFRESH_TOKEN_KEY, { path: "/" });
-          if (typeof window !== "undefined" && !isCurrentPagePublic()) {
-            const locale = window.location.pathname.split("/")[1] || "ar";
-            window.location.href = `/${locale}/login`;
-          }
+          clearAuthCookies();
+          redirectToLoginOnce();
           return Promise.reject(new Error("No refresh token"));
         }
 
@@ -137,12 +167,17 @@ api.interceptors.response.use(
           refresh_token: refreshToken,
         });
 
-        const newToken = data.data?.access_token;
-        const isSecure = typeof window !== "undefined" && window.location.protocol === "https:";
-        Cookies.set(TOKEN_KEY, newToken, { expires: 365, path: "/", secure: isSecure, sameSite: "lax" });
+        const newToken = data?.data?.access_token || data?.access_token || data?.data?.token;
+        if (!newToken || typeof newToken !== "string") {
+          throw new Error("Invalid refresh response");
+        }
 
-        if (data.data?.refresh_token) {
-          Cookies.set(REFRESH_TOKEN_KEY, data.data.refresh_token, { expires: 365, path: "/", secure: isSecure, sameSite: "lax" });
+        const isSecure = typeof window !== "undefined" && window.location.protocol === "https:";
+        Cookies.set(TOKEN_KEY, newToken, { expires: COOKIE_EXPIRY_DAYS, path: "/", secure: isSecure, sameSite: "lax" });
+
+        const nextRefreshToken = data?.data?.refresh_token || data?.refresh_token;
+        if (nextRefreshToken && typeof nextRefreshToken === "string") {
+          Cookies.set(REFRESH_TOKEN_KEY, nextRefreshToken, { expires: COOKIE_EXPIRY_DAYS, path: "/", secure: isSecure, sameSite: "lax" });
         }
 
         processQueue(null, newToken);
@@ -154,12 +189,8 @@ api.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError as AxiosError, null);
         // Clear tokens
-        Cookies.remove(TOKEN_KEY, { path: "/" });
-        Cookies.remove(REFRESH_TOKEN_KEY, { path: "/" });
-        if (typeof window !== "undefined" && !isCurrentPagePublic()) {
-          const locale = window.location.pathname.split("/")[1] || "ar";
-          window.location.href = `/${locale}/login`;
-        }
+        clearAuthCookies();
+        redirectToLoginOnce();
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

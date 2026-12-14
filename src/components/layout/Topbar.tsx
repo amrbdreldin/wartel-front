@@ -144,7 +144,7 @@ export function Topbar({ onMenuClick, onToggleCollapse }: TopbarProps) {
 
   return (
     <header
-      className="sticky top-0 z-40 flex h-16 min-w-0 items-center gap-2 sm:gap-3 border-b border-border bg-background/95 backdrop-blur-sm px-4 lg:px-6"
+      className="sticky top-0 z-40 flex h-16 min-w-0 items-center gap-2 sm:gap-3 border-b border-border bg-background md:bg-background/95 md:backdrop-blur-sm px-4 lg:px-6"
     >
       <Button
         variant="ghost"
