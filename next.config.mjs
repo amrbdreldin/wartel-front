@@ -43,15 +43,15 @@ const nextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "no-cache, no-store, must-revalidate",
+            value: "public, max-age=0, must-revalidate",
           },
           {
             key: "CDN-Cache-Control",
-            value: "no-store",
+            value: "public, max-age=300",
           },
           {
             key: "Cloudflare-CDN-Cache-Control",
-            value: "no-store",
+            value: "public, max-age=300",
           },
           {
             key: "Service-Worker-Allowed",
@@ -64,15 +64,15 @@ const nextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "no-cache, no-store, must-revalidate",
+            value: "public, max-age=0, must-revalidate",
           },
           {
             key: "CDN-Cache-Control",
-            value: "no-store",
+            value: "public, max-age=300",
           },
           {
             key: "Cloudflare-CDN-Cache-Control",
-            value: "no-store",
+            value: "public, max-age=300",
           },
         ],
       },
@@ -81,7 +81,7 @@ const nextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "no-cache, must-revalidate",
+            value: "public, max-age=3600, s-maxage=86400",
           },
         ],
       },

@@ -1,0 +1,234 @@
+"use client";
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: string | HTMLElement,
+        options: {
+          sitekey: string;
+          action?: string;
+          appearance?: "always" | "execute" | "interaction-only";
+          execution?: "render" | "execute";
+          callback?: (token: string) => void;
+          "error-callback"?: (errorCode?: unknown) => void;
+          "expired-callback"?: () => void;
+        }
+      ) => string | undefined;
+      reset: (widgetId?: string) => void;
+      remove: (widgetId?: string) => void;
+    };
+  }
+}
+
+const TURNSTILE_SCRIPT_ID = "cloudflare-turnstile-script";
+const TURNSTILE_CONTAINER_ID = "cf-turnstile-container";
+const TURNSTILE_LOAD_TIMEOUT_MS = 10000;
+const TURNSTILE_EXEC_TIMEOUT_MS = 15000;
+
+let loadPromise: Promise<void> | null = null;
+let loadedSiteKey: string | null = null;
+
+/**
+ * Resets internal loader state (used by unit tests).
+ */
+export const resetTurnstileLoaderState = (): void => {
+  loadPromise = null;
+  loadedSiteKey = null;
+};
+
+/**
+ * Dynamically loads the Cloudflare Turnstile script once.
+ */
+export const loadTurnstileScript = (siteKey?: string): Promise<void> => {
+  const effectiveKey = siteKey ?? (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "");
+
+  if (typeof window === "undefined" || !effectiveKey) {
+    return Promise.resolve();
+  }
+
+  if (loadedSiteKey === effectiveKey && window.turnstile?.render) {
+    return Promise.resolve();
+  }
+
+  if (loadPromise && loadedSiteKey === effectiveKey) {
+    return loadPromise;
+  }
+
+  loadedSiteKey = effectiveKey;
+  loadPromise = new Promise<void>((resolve, reject) => {
+    const expectedSrc = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    const existingScript = document.getElementById(TURNSTILE_SCRIPT_ID) as HTMLScriptElement | null;
+
+    if (existingScript && existingScript.src !== expectedSrc) {
+      existingScript.remove();
+    }
+
+    let settled = false;
+    const timeoutId = window.setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        loadPromise = null;
+        reject(new Error("Timed out loading Cloudflare Turnstile script"));
+      }
+    }, TURNSTILE_LOAD_TIMEOUT_MS);
+
+    const finalizeReady = () => {
+      if (!window.turnstile?.render) {
+        if (!settled) {
+          settled = true;
+          window.clearTimeout(timeoutId);
+          loadPromise = null;
+          reject(new Error("Cloudflare Turnstile global did not initialize"));
+        }
+        return;
+      }
+
+      if (!settled) {
+        settled = true;
+        window.clearTimeout(timeoutId);
+        resolve();
+      }
+    };
+
+    if (window.turnstile?.render && existingScript?.src === expectedSrc) {
+      finalizeReady();
+      return;
+    }
+
+    const script =
+      existingScript && existingScript.src === expectedSrc
+        ? existingScript
+        : document.createElement("script");
+
+    if (!script.parentNode) {
+      script.id = TURNSTILE_SCRIPT_ID;
+      script.src = expectedSrc;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+
+    script.addEventListener("load", finalizeReady, { once: true });
+    script.addEventListener(
+      "error",
+      () => {
+        if (!settled) {
+          settled = true;
+          window.clearTimeout(timeoutId);
+          loadPromise = null;
+          reject(new Error("Failed to load Cloudflare Turnstile script"));
+        }
+      },
+      { once: true }
+    );
+  });
+
+  return loadPromise;
+};
+
+/**
+ * Renders an ephemeral interaction-only Turnstile widget for the given action
+ * and resolves with a single-use verification token.
+ */
+export const executeTurnstile = async (action: string): Promise<string> => {
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
+
+  if (typeof window === "undefined" || !siteKey) {
+    return "";
+  }
+
+  try {
+    await loadTurnstileScript(siteKey);
+
+    return await new Promise<string>((resolve) => {
+      const turnstile = window.turnstile;
+      if (!turnstile?.render) {
+        resolve("");
+        return;
+      }
+
+      let container = document.getElementById(TURNSTILE_CONTAINER_ID);
+      if (!container) {
+        container = document.createElement("div");
+        container.id = TURNSTILE_CONTAINER_ID;
+        container.style.position = "fixed";
+        container.style.bottom = "16px";
+        container.style.right = "16px";
+        container.style.zIndex = "2147483647";
+        document.body.appendChild(container);
+      }
+
+      const hostEl = document.createElement("div");
+      container.appendChild(hostEl);
+
+      let settled = false;
+      let widgetId: string | undefined;
+
+      const cleanup = () => {
+        try {
+          if (widgetId && turnstile.remove) {
+            turnstile.remove(widgetId);
+          }
+        } catch {
+          // Ignore widget removal errors during teardown
+        }
+        if (hostEl.parentNode) {
+          hostEl.parentNode.removeChild(hostEl);
+        }
+      };
+
+      const timeoutId = window.setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          cleanup();
+          resolve("");
+        }
+      }, TURNSTILE_EXEC_TIMEOUT_MS);
+
+      try {
+        widgetId = turnstile.render(hostEl, {
+          sitekey: siteKey,
+          action,
+          appearance: "interaction-only",
+          execution: "render",
+          callback: (token: string) => {
+            if (!settled) {
+              settled = true;
+              window.clearTimeout(timeoutId);
+              cleanup();
+              resolve(token || "");
+            }
+          },
+          "error-callback": () => {
+            if (!settled) {
+              settled = true;
+              window.clearTimeout(timeoutId);
+              cleanup();
+              resolve("");
+            }
+          },
+          "expired-callback": () => {
+            if (!settled) {
+              settled = true;
+              window.clearTimeout(timeoutId);
+              cleanup();
+              resolve("");
+            }
+          },
+        });
+      } catch (err) {
+        console.error("[Turnstile] Render error:", err);
+        if (!settled) {
+          settled = true;
+          window.clearTimeout(timeoutId);
+          cleanup();
+          resolve("");
+        }
+      }
+    });
+  } catch (error) {
+    console.error("[Turnstile] Execution error:", error);
+    return "";
+  }
+};

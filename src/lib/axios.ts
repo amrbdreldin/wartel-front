@@ -71,6 +71,13 @@ function clearAuthCookies() {
   Cookies.remove(PARENT_TOKEN_KEY, { path: "/" });
   Cookies.remove(PARENT_REFRESH_TOKEN_KEY, { path: "/" });
   Cookies.remove(PARENT_USER_KEY, { path: "/" });
+  if (typeof window !== "undefined") {
+    try {
+      sessionStorage.removeItem("wartel_fcm_synced");
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  }
 }
 
 function getSafeLocale(): string {
@@ -198,8 +205,17 @@ api.interceptors.response.use(
     }
 
     // Handle other errors
-    const responseData = error.response?.data as { message?: string; errors?: Record<string, string[]> };
+    const responseData = error.response?.data as { code?: string; message?: string; errors?: Record<string, string[]> };
     const mainMessage = responseData?.message || error.message || "An unexpected error occurred";
+
+    // Handle 403 ACCOUNT_INACTIVE – revoke session and redirect to login immediately
+    if (error.response?.status === 403 && responseData?.code === "ACCOUNT_INACTIVE") {
+      clearAuthCookies();
+      toast.error(mainMessage);
+      redirectToLoginOnce();
+      return Promise.reject(error);
+    }
+
     const validationErrors = responseData?.errors;
     const isLoginRequest = originalRequest.url?.includes("/login");
 

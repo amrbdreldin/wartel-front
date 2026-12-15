@@ -34,7 +34,7 @@ export function useLoginMutation() {
           ...(recaptcha_token
             ? {
                 headers: {
-                  "X-Recaptcha-Token": recaptcha_token,
+                  "X-Turnstile-Token": recaptcha_token,
                 },
               }
             : {}),
@@ -58,7 +58,7 @@ export function useRegisterMutation() {
           ...(recaptchaToken
             ? {
                 headers: {
-                  "X-Recaptcha-Token": recaptchaToken,
+                  "X-Turnstile-Token": recaptchaToken,
                 },
               }
             : {}),
@@ -81,7 +81,7 @@ export function useParentRegisterMutation() {
           ...(recaptcha_token
             ? {
                 headers: {
-                  "X-Recaptcha-Token": recaptcha_token,
+                  "X-Turnstile-Token": recaptcha_token,
                 },
               }
             : {}),
@@ -99,7 +99,14 @@ export function useLogoutMutation() {
   return useMutation({
     mutationFn: () => authService.logout({ lang }),
     onSuccess: () => {
-      // Wipe all cached queries on logout
+      // Wipe all cached queries and FCM sync marker on logout
+      if (typeof window !== "undefined") {
+        try {
+          sessionStorage.removeItem("wartel_fcm_synced");
+        } catch {
+          // Ignore storage errors
+        }
+      }
       queryClient.clear();
     },
   });
@@ -219,16 +226,14 @@ const cleanLink = (link: unknown) =>
   typeof link === "string" && link.trim() ? link.trim() : null;
 
 /**
- * Fetches /data once per page visit (navigation or refresh) for logged-in users
- * and returns the live session meeting links (or null when no session is open).
- * No caching, polling or retries — `pathname` in the key triggers a single
- * fresh request on every page change.
+ * Fetches /data for logged-in users and caches live session links for 60 seconds
+ * across route navigations to avoid redundant /api/data requests.
  */
-export function useLiveSessionLinkQuery(pathname: string, enabled = true) {
+export function useLiveSessionLinkQuery(_pathname: string, enabled = true) {
   const lang = useLocale() as Locale;
 
   return useQuery<LiveSessionLinks | null>({
-    queryKey: ["app-data", "session-24", pathname],
+    queryKey: ["app-data", "session-24", lang],
     queryFn: async () => {
       const res = await authService.getAppData({ lang });
       const adult = cleanLink(res?.session_24);
@@ -236,8 +241,8 @@ export function useLiveSessionLinkQuery(pathname: string, enabled = true) {
       return adult || child ? { adult, child } : null;
     },
     enabled,
-    staleTime: 0,
-    gcTime: 0,
+    staleTime: 60_000,
+    gcTime: 300_000,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

@@ -47,9 +47,19 @@ export function DashboardShell({ children, locale }: DashboardShellProps) {
     }
   }, [isAuthenticated, tNotifications, pathname]);
 
-  // ── FCM token sync: check /auth/user and register token if missing ──
+  // ── FCM token sync: check /auth/user once per browser session and register token if missing ──
   useEffect(() => {
     if (!isAuthenticated || fcmSyncedRef.current) return;
+    if (typeof window !== "undefined") {
+      try {
+        if (sessionStorage.getItem("wartel_fcm_synced") === "1") {
+          fcmSyncedRef.current = true;
+          return;
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
 
     const syncFcmToken = async () => {
       try {
@@ -64,6 +74,13 @@ export function DashboardShell({ children, locale }: DashboardShellProps) {
         }
 
         fcmSyncedRef.current = true;
+        if (typeof window !== "undefined") {
+          try {
+            sessionStorage.setItem("wartel_fcm_synced", "1");
+          } catch {
+            // Ignore storage errors
+          }
+        }
       } catch (err) {
         // Non-critical background sync – retried on next mount, so don't surface as an error
         console.warn("[FCM Sync] Failed to sync FCM token:", err);

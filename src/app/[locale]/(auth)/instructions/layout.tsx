@@ -2,6 +2,8 @@ import { buildPageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
+export const revalidate = 86400;
+
 export async function generateMetadata({
   params,
 }: {

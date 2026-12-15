@@ -59,7 +59,7 @@ export function DirectJoinLoginModal({
   useEffect(() => {
     if (!open) return;
 
-    const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || "";
+    const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
     if (siteKey) {
       loadRecaptchaScript(siteKey);
     }

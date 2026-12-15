@@ -102,6 +102,14 @@ export const groupService = {
       config: {
         ...options?.config,
         skipGlobalToast: true,
+        ...(data.recaptcha_token
+          ? {
+              headers: {
+                ...(options?.config as { headers?: Record<string, string> } | undefined)?.headers,
+                "X-Turnstile-Token": data.recaptcha_token,
+              },
+            }
+          : {}),
       } as AxiosRequestConfig & { skipGlobalToast?: boolean },
     };
 
@@ -114,7 +122,7 @@ export const groupService = {
       if (data.password) formData.append("password", data.password);
       if (data.age !== undefined && data.age !== "") formData.append("age", String(data.age));
       if (data.child_id !== undefined) formData.append("child_id", String(data.child_id));
-      if (data.recaptcha_token) formData.append("recaptcha_token", data.recaptcha_token);
+      if (data.recaptcha_token) formData.append("turnstile_token", data.recaptcha_token);
       if (data.firebase_token) formData.append("firebase_token", data.firebase_token);
       if (data.sons && data.sons.length > 0) {
         data.sons.forEach((son, idx) => {

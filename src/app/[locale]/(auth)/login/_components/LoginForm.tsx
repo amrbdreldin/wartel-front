@@ -49,8 +49,8 @@ export function LoginForm() {
   const [reactivationDialogOpen, setReactivationDialogOpen] = useState(false);
 
   useEffect(() => {
-    // Preload reCAPTCHA v3 script
-    const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || "";
+    // Preload Cloudflare Turnstile script
+    const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
     if (siteKey) {
       loadRecaptchaScript(siteKey);
     }
