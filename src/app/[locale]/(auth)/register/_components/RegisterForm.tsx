@@ -19,7 +19,7 @@ import { useState, useRef, useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { toast } from "sonner";
 import { setEnrollmentData } from "@/store/slices/enrollmentSlice";
-import { loadRecaptchaScript, executeRecaptcha } from "@/utils/recaptcha";
+import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/common/TurnstileWidget";
 import { requestNotificationToken } from "@/utils/firebaseMessaging";
 import { resolveRoleId } from "@/utils/role";
 
@@ -102,12 +102,10 @@ export function RegisterForm() {
       }
     };
     initFCM();
-
-    const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
-    if (siteKey) {
-      loadRecaptchaScript(siteKey, "register");
-    }
   }, [t]);
+
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
 
   // Safely fetch translated arrays with fallbacks
   let womenItems: string[] = [];
@@ -132,7 +130,10 @@ export function RegisterForm() {
   const handleSubmit = async (values: typeof initialValues) => {
     setFormError(null);
     setFormSuccess(null);
-    const token = await executeRecaptcha("register");
+    if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken) {
+      setFormError("يرجى إتمام التحقق الأمني أعلاه قبل المتابعة.");
+      return;
+    }
     const fd = new FormData();
     fd.append("full_name", values.full_name);
     fd.append("phone", values.phone);
@@ -151,7 +152,7 @@ export function RegisterForm() {
 
     fd.append("age", values.age);
     fd.append("password", values.password);
-    fd.append("recaptcha_token", token);
+    fd.append("recaptcha_token", turnstileToken);
     if (fcmToken) fd.append("firebase_token", fcmToken);
 
     register(fd, {
@@ -194,6 +195,7 @@ export function RegisterForm() {
         setIsSuccess(true);
       },
       onError: (err: any) => {
+        turnstileRef.current?.reset();
         const responseData = err.response?.data;
         const mainMessage = responseData?.message || err.message || t("common.errorOccurred");
         const validationErrors = responseData?.errors;
@@ -364,6 +366,12 @@ export function RegisterForm() {
                   <span className="font-semibold text-xs leading-normal text-start">{formSuccess}</span>
                 </div>
               )}
+
+              <TurnstileWidget
+                ref={turnstileRef}
+                action="register"
+                onToken={setTurnstileToken}
+              />
 
               {/* ── Submit ── */}
               <button

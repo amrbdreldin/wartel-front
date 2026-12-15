@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useRef } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import { FormField } from "@/components/forms/FormField";
@@ -12,7 +12,7 @@ import { UserPlus, AlertCircle, CheckCircle2, User as UserIcon, Users, Info } fr
 import { useJoinGroupMutation } from "@/hooks/api/useGroupQueries";
 import { useParentRegisterMutation } from "@/hooks/api/useAuthMutations";
 import { requestNotificationToken } from "@/utils/firebaseMessaging";
-import { loadRecaptchaScript, executeRecaptcha } from "@/utils/recaptcha";
+import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/common/TurnstileWidget";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -68,13 +68,10 @@ export function GuestJoinForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-
-  useEffect(() => {
-    const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
-    if (siteKey) {
-      loadRecaptchaScript(siteKey, "join_group");
-    }
-  }, []);
+  const [parentTurnstileToken, setParentTurnstileToken] = useState("");
+  const [studentTurnstileToken, setStudentTurnstileToken] = useState("");
+  const parentTurnstileRef = useRef<TurnstileWidgetHandle | null>(null);
+  const studentTurnstileRef = useRef<TurnstileWidgetHandle | null>(null);
 
   const { hasParentOrSonRole, hasStudentRole, studentRole } = resolveGroupRoles(allowedRoles);
   const showTabs = hasStudentRole && hasParentOrSonRole;
@@ -137,8 +134,13 @@ export function GuestJoinForm({
     setFormError(null);
     setFormSuccess(null);
 
+    if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !studentTurnstileToken) {
+      setFormError("يرجى إتمام التحقق الأمني أعلاه قبل المتابعة.");
+      setSubmitting(false);
+      return;
+    }
+
     const firebaseToken = await requestNotificationToken(t("notifications.blocked_guide"));
-    const recaptchaToken = await executeRecaptcha("join_group");
     const studentRoleId = studentRole ? Number(studentRole.id) : 1;
 
     const payload: JoinGroupRequest = {
@@ -147,7 +149,7 @@ export function GuestJoinForm({
       name: values.name,
       phone: values.phone,
       password: values.password,
-      recaptcha_token: recaptchaToken || undefined,
+      recaptcha_token: studentTurnstileToken || undefined,
       firebase_token: firebaseToken || undefined,
       audio: requiresAudio ? recorder.recording?.file : null,
     };
@@ -155,6 +157,7 @@ export function GuestJoinForm({
     joinGroup(payload, {
       onSuccess: (res) => handlePostJoinSuccess(res, resetForm),
       onError: (err: DirectJoinApiError) => {
+        studentTurnstileRef.current?.reset();
         setFormError(extractDirectJoinError(err, t("directJoin.joinError")));
       },
       onSettled: () => setSubmitting(false),
@@ -168,15 +171,20 @@ export function GuestJoinForm({
     setFormError(null);
     setFormSuccess(null);
 
+    if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !parentTurnstileToken) {
+      setFormError("يرجى إتمام التحقق الأمني أعلاه قبل المتابعة.");
+      setSubmitting(false);
+      return;
+    }
+
     const firebaseToken = await requestNotificationToken(t("notifications.blocked_guide"));
-    const recaptchaToken = await executeRecaptcha("register_parent");
 
     registerParent(
       {
         full_name: values.name,
         mobile: values.phone,
         password: values.password,
-        recaptcha_token: recaptchaToken || undefined,
+        recaptcha_token: parentTurnstileToken || undefined,
         firebase_token: firebaseToken || undefined,
       },
       {
@@ -201,6 +209,7 @@ export function GuestJoinForm({
           }
         },
         onError: (err: DirectJoinApiError) => {
+          parentTurnstileRef.current?.reset();
           setFormError(extractDirectJoinError(err, t("directJoin.joinError")));
         },
         onSettled: () => setSubmitting(false),
@@ -305,6 +314,12 @@ export function GuestJoinForm({
                   placeholder={t("directJoin.passwordPlaceholder")}
                 />
 
+                <TurnstileWidget
+                  ref={parentTurnstileRef}
+                  action="register_parent"
+                  onToken={setParentTurnstileToken}
+                />
+
                 <SubmitButton
                   label={t("directJoin.registerParentBtn")}
                   loadingLabel={t("directJoin.joiningInProgress")}
@@ -348,6 +363,12 @@ export function GuestJoinForm({
               {requiresAudio && (
                 <GroupVoiceRecorder recorder={recorder} disabled={isJoiningGroup || isSubmitting} />
               )}
+
+              <TurnstileWidget
+                ref={studentTurnstileRef}
+                action="join_group"
+                onToken={setStudentTurnstileToken}
+              />
 
               <SubmitButton
                 label={isDirectJoin ? t("directJoin.joinCourse") : t("directJoin.submitApplication")}

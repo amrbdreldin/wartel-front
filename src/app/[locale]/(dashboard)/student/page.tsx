@@ -117,6 +117,7 @@ export default function StudentDashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <WarningsCard alerts={alerts} locale={locale} />
         <NextSessionCard 
+          todaySessions={data?.today_sessions}
           nextSession={data?.next_session} 
         />
         <LatestGradeCard lastGrade={data?.last_grade} locale={locale} />

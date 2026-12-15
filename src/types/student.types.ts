@@ -353,9 +353,21 @@ export interface DashboardLastGrade {
   session: DashboardSession;
 }
 
+export interface DashboardStudentSession {
+  id: number;
+  group_id?: number;
+  group_name?: string | null;
+  scheduled_at: string | null;
+  status_id?: number;
+  url?: string | null;
+  can_join?: boolean;
+  [key: string]: any;
+}
+
 export interface StudentDashboardResponseData {
   groups: StudentDashboardGroup[];
-  next_session: any | null;
+  next_session: DashboardStudentSession | null;
+  today_sessions?: DashboardStudentSession[];
   tamam_card?: DashboardTamamCard | null;
   last_grade: DashboardLastGrade | null;
   alerts: DashboardAlert[];

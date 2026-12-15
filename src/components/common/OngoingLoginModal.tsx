@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { FormField } from "@/components/forms/FormField";
 import { PhoneFormField } from "@/components/forms/PhoneFormField";
@@ -19,7 +19,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { UserRole } from "@/types/enums";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { loadRecaptchaScript, executeRecaptcha } from "@/utils/recaptcha";
+import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/common/TurnstileWidget";
 
 interface OngoingLoginModalProps {
   isOpen: boolean;
@@ -34,15 +34,8 @@ export function OngoingLoginModal({ isOpen, requiredRole }: OngoingLoginModalPro
 
   const { login: handleLoginState, logout, clearSession, user, isAuthenticated } = useAuth();
   const { mutate: login, isPending } = useLoginMutation();
-
-  useEffect(() => {
-    if (isOpen) {
-      const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
-      if (siteKey) {
-        loadRecaptchaScript(siteKey, "login");
-      }
-    }
-  }, [isOpen]);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
 
   // A Teacher can access both Student & Teacher pages.
   // A Parent can also access Student pages to view their children's profiles.
@@ -62,8 +55,12 @@ export function OngoingLoginModal({ isOpen, requiredRole }: OngoingLoginModalPro
     values: { phone: string; password: string; recaptcha_token: string },
     { setSubmitting }: { setSubmitting: (isSubmitting: boolean) => void }
   ) => {
-    const token = await executeRecaptcha("login");
-    login({ ...values, recaptcha_token: token }, {
+    if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken) {
+      toast.error("يرجى إتمام التحقق الأمني أعلاه قبل المتابعة.");
+      setSubmitting(false);
+      return;
+    }
+    login({ ...values, recaptcha_token: turnstileToken }, {
       onSuccess: (res) => {
         if (res && res.user) {
           // Check role right away
@@ -89,6 +86,7 @@ export function OngoingLoginModal({ isOpen, requiredRole }: OngoingLoginModalPro
         }
       },
       onError: (err: any) => {
+        turnstileRef.current?.reset();
         // Error toasts are handled globally in axios interceptor
       },
       onSettled: () => {
@@ -196,6 +194,11 @@ export function OngoingLoginModal({ isOpen, requiredRole }: OngoingLoginModalPro
                       </CardContent>
 
                       <CardFooter className="flex-col gap-3 pb-8 px-6 pt-4">
+                        <TurnstileWidget
+                          ref={turnstileRef}
+                          action="login"
+                          onToken={setTurnstileToken}
+                        />
                         <SubmitButton
                           label={t("auth.login") || "تسجيل الدخول"}
                           loadingLabel={t("common.loading") || "جاري التحميل..."}

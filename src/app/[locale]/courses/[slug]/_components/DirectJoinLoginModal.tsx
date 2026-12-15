@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -20,7 +20,7 @@ import { LogIn, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useLoginMutation } from "@/hooks/api/useAuthMutations";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { loadRecaptchaScript, executeRecaptcha } from "@/utils/recaptcha";
+import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/common/TurnstileWidget";
 import { requestNotificationToken } from "@/utils/firebaseMessaging";
 import type { LoginResponse } from "@/types/auth.types";
 import { extractDirectJoinError, type DirectJoinApiError } from "./direct-join-utils";
@@ -47,22 +47,20 @@ export function DirectJoinLoginModal({
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [fcmToken, setFcmToken] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
       setFormError(null);
       setFormSuccess(null);
+      setTurnstileToken("");
     }
     onOpenChange(nextOpen);
   };
 
   useEffect(() => {
     if (!open) return;
-
-    const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
-    if (siteKey) {
-      loadRecaptchaScript(siteKey, "login");
-    }
 
     const initFCM = async () => {
       const token = await requestNotificationToken(
@@ -82,13 +80,17 @@ export function DirectJoinLoginModal({
     setFormError(null);
     setFormSuccess(null);
 
-    const recaptchaToken = await executeRecaptcha("login");
+    if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken) {
+      setFormError("يرجى إتمام التحقق الأمني أعلاه قبل المتابعة.");
+      setSubmitting(false);
+      return;
+    }
 
     login(
       {
         phone: values.phone,
         password: values.password,
-        recaptcha_token: recaptchaToken || undefined,
+        recaptcha_token: turnstileToken || undefined,
         firebase_token: fcmToken || undefined,
       },
       {
@@ -114,6 +116,7 @@ export function DirectJoinLoginModal({
           router.refresh();
         },
         onError: (err: DirectJoinApiError) => {
+          turnstileRef.current?.reset();
           setFormError(extractDirectJoinError(err, t("common.errorOccurred")));
         },
         onSettled: () => setSubmitting(false),
@@ -180,6 +183,12 @@ export function DirectJoinLoginModal({
                   </Link>
                 </div>
               </div>
+
+              <TurnstileWidget
+                ref={turnstileRef}
+                action="login"
+                onToken={setTurnstileToken}
+              />
 
               <div className="pt-2">
                 <SubmitButton

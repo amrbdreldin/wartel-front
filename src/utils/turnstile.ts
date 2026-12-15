@@ -10,6 +10,9 @@ declare global {
           action?: string;
           appearance?: "always" | "execute" | "interaction-only";
           execution?: "render" | "execute";
+          size?: "normal" | "compact" | "flexible";
+          theme?: "light" | "dark" | "auto";
+          language?: string;
           callback?: (token: string) => void;
           "error-callback"?: (errorCode?: unknown) => void;
           "expired-callback"?: () => void;

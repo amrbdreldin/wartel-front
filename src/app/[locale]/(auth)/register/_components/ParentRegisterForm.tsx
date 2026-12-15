@@ -12,9 +12,9 @@ import { AdmissionPanel } from "./AdmissionPanel";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { loadRecaptchaScript, executeRecaptcha } from "@/utils/recaptcha";
+import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/common/TurnstileWidget";
 import { useAuth } from "@/hooks/useAuth";
 import { requestNotificationToken } from "@/utils/firebaseMessaging";
 import { ScrollToFieldError } from "./ScrollToFieldError";
@@ -52,23 +52,24 @@ export function ParentRegisterForm() {
       }
     };
     initFCM();
-
-    const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
-    if (siteKey) {
-      loadRecaptchaScript(siteKey, "register_parent");
-    }
   }, [t]);
+
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
 
   const handleSubmit = async (values: typeof initialValues) => {
     setFormError(null);
     setFormSuccess(null);
-    const recaptchaToken = await executeRecaptcha("register_parent");
-    
+    if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken) {
+      setFormError("يرجى إتمام التحقق الأمني أعلاه قبل المتابعة.");
+      return;
+    }
+
     const payload = {
       full_name: values.full_name,
       mobile: values.mobile,
       password: values.password,
-      recaptcha_token: recaptchaToken,
+      recaptcha_token: turnstileToken,
       firebase_token: fcmToken || undefined,
     };
 
@@ -91,6 +92,7 @@ export function ParentRegisterForm() {
         }
       },
       onError: (err: any) => {
+        turnstileRef.current?.reset();
         const responseData = err.response?.data;
         const mainMessage = responseData?.message || err.message || t("common.errorOccurred");
         const validationErrors = responseData?.errors;
@@ -198,6 +200,12 @@ export function ParentRegisterForm() {
                   <span className="font-semibold text-xs leading-normal text-start">{formSuccess}</span>
                 </div>
               )}
+
+              <TurnstileWidget
+                ref={turnstileRef}
+                action="register_parent"
+                onToken={setTurnstileToken}
+              />
 
               {/* Submit Button */}
               <button

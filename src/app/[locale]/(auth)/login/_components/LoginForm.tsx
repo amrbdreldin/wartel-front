@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { FormField } from "@/components/forms/FormField";
 import { PhoneFormField } from "@/components/forms/PhoneFormField";
 import { ResetPasswordDialog } from "./ResetPasswordDialog";
@@ -19,7 +19,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useLoginMutation, useRegisterFormDataQuery } from "@/hooks/api/useAuthMutations";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { loadRecaptchaScript, executeRecaptcha } from "@/utils/recaptcha";
+import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/common/TurnstileWidget";
 import { requestNotificationToken } from "@/utils/firebaseMessaging";
 import { cn } from "@/lib/utils";
 
@@ -47,14 +47,10 @@ export function LoginForm() {
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [reactivationDialogOpen, setReactivationDialogOpen] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
 
   useEffect(() => {
-    // Preload Cloudflare Turnstile script and pre-warm login token
-    const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
-    if (siteKey) {
-      loadRecaptchaScript(siteKey, "login");
-    }
-
     // Initialize FCM
     const initFCM = async () => {
       const token = await requestNotificationToken(t("notifications.blocked_guide"));
@@ -71,8 +67,12 @@ export function LoginForm() {
   ) => {
     setFormError(null);
     setFormSuccess(null);
-    const token = await executeRecaptcha("login");
-    login({ ...values, recaptcha_token: token, firebase_token: fcmToken || undefined }, {
+    if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken) {
+      setFormError("يرجى إتمام التحقق الأمني أعلاه قبل المتابعة.");
+      setSubmitting(false);
+      return;
+    }
+    login({ ...values, recaptcha_token: turnstileToken, firebase_token: fcmToken || undefined }, {
       onSuccess: (res) => {
         if (res) {
           handleLoginState({
@@ -94,6 +94,7 @@ export function LoginForm() {
         router.push(redirectPath);
       },
       onError: (err: unknown) => {
+        turnstileRef.current?.reset();
         const errorObj = err as { response?: { data?: { message?: string; errors?: Record<string, string[]> } }; message?: string };
         const responseData = errorObj.response?.data;
         const mainMessage = responseData?.message || errorObj.message || t("common.errorOccurred");
@@ -182,6 +183,12 @@ export function LoginForm() {
                       <span className="font-semibold text-xs leading-normal text-start">{formSuccess}</span>
                     </div>
                   )}
+
+                  <TurnstileWidget
+                    ref={turnstileRef}
+                    action="login"
+                    onToken={setTurnstileToken}
+                  />
 
                   <SubmitButton
                     label={t("auth.login")}
