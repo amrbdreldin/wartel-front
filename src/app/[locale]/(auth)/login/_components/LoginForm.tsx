@@ -49,10 +49,10 @@ export function LoginForm() {
   const [reactivationDialogOpen, setReactivationDialogOpen] = useState(false);
 
   useEffect(() => {
-    // Preload Cloudflare Turnstile script
+    // Preload Cloudflare Turnstile script and pre-warm login token
     const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
     if (siteKey) {
-      loadRecaptchaScript(siteKey);
+      loadRecaptchaScript(siteKey, "login");
     }
 
     // Initialize FCM

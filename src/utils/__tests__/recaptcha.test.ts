@@ -7,6 +7,7 @@ import {
 import {
   loadTurnstileScript,
   executeTurnstile,
+  prefetchTurnstileToken,
   resetTurnstileLoaderState,
 } from "../turnstile";
 
@@ -119,5 +120,36 @@ describe("turnstile utility (and recaptcha compatibility shim)", () => {
     const token = await executeTurnstile("login");
     expect(token).toBe("");
     expect(consoleErrorSpy).toHaveBeenCalled();
+  });
+
+  it("reuses a pre-warmed token on first executeTurnstile call and renders fresh on second", async () => {
+    let callIdx = 0;
+    const renderMock = vi.fn((_el, opts) => {
+      callIdx += 1;
+      opts.callback?.(`token-${callIdx}`);
+      return `widget-${callIdx}`;
+    });
+    window.turnstile = {
+      render: renderMock,
+      reset: vi.fn(),
+      remove: vi.fn(),
+    };
+
+    const script = document.createElement("script");
+    script.id = "cloudflare-turnstile-script";
+    script.src =
+      "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    document.head.appendChild(script);
+
+    await prefetchTurnstileToken("login");
+    expect(renderMock).toHaveBeenCalledTimes(1);
+
+    const firstToken = await executeTurnstile("login");
+    expect(firstToken).toBe("token-1");
+    expect(renderMock).toHaveBeenCalledTimes(1);
+
+    const secondToken = await executeTurnstile("login");
+    expect(secondToken).toBe("token-2");
+    expect(renderMock).toHaveBeenCalledTimes(2);
   });
 });

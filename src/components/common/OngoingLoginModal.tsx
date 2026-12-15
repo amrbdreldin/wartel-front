@@ -39,7 +39,7 @@ export function OngoingLoginModal({ isOpen, requiredRole }: OngoingLoginModalPro
     if (isOpen) {
       const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
       if (siteKey) {
-        loadRecaptchaScript(siteKey);
+        loadRecaptchaScript(siteKey, "login");
       }
     }
   }, [isOpen]);

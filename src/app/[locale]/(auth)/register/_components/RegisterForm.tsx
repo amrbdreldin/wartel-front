@@ -105,7 +105,7 @@ export function RegisterForm() {
 
     const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
     if (siteKey) {
-      loadRecaptchaScript(siteKey);
+      loadRecaptchaScript(siteKey, "register");
     }
   }, [t]);
 
