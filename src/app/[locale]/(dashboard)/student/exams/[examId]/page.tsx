@@ -133,6 +133,21 @@ export default function TakeExamPage() {
   const currentQuestion = hasQuestions ? questions[currentStep] : null;
   const isLastQuestion = currentStep === totalQuestions - 1;
 
+  const isQuestionAnswered = (question: typeof currentQuestion) => {
+    if (!question) return false;
+    const val = answers[question.id];
+    if (val === undefined || val === null) return false;
+    if (typeof val === "string") {
+      if (question.code === "sound" && recordingStates[question.id] === "recording") {
+        return false;
+      }
+      return val.trim().length > 0;
+    }
+    return true;
+  };
+
+  const isCurrentAnswered = isQuestionAnswered(currentQuestion);
+
   // Answer handlers
   const handleSelectOption = (questionId: number, optionId: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: optionId }));
@@ -260,6 +275,14 @@ export default function TakeExamPage() {
   };
 
   const handleNext = () => {
+    if (!isQuestionAnswered(currentQuestion)) {
+      toast.error(
+        locale === "ar"
+          ? "يرجى الإجابة على السؤال الحالي أولاً قبل الانتقال للسؤال التالي"
+          : "Please answer the current question before proceeding to the next one"
+      );
+      return;
+    }
     if (currentStep < totalQuestions - 1) {
       setCurrentStep(prev => prev + 1);
     }
@@ -272,6 +295,16 @@ export default function TakeExamPage() {
   };
 
   const handleSubmitExam = () => {
+    const firstUnansweredIndex = questions.findIndex((q) => !isQuestionAnswered(q));
+    if (firstUnansweredIndex !== -1) {
+      setCurrentStep(firstUnansweredIndex);
+      toast.error(
+        locale === "ar"
+          ? "يرجى الإجابة على جميع الأسئلة قبل تسليم الاختبار"
+          : "Please answer all questions before submitting the exam"
+      );
+      return;
+    }
     submitMutation.mutate(answers);
   };
 
@@ -560,6 +593,15 @@ export default function TakeExamPage() {
         </div>
       )}
 
+      {/* Helper Note for Mandatory Answer */}
+      {hasQuestions && !isCurrentAnswered && (
+        <p className="text-xs font-bold text-amber-600 dark:text-amber-400 text-end px-1">
+          {locale === "ar"
+            ? "يرجى الإجابة على السؤال الحالي للمتابعة"
+            : "Please answer the current question to continue"}
+        </p>
+      )}
+
       {/* Navigation Buttons */}
       <div className="flex justify-between items-center gap-4">
         <button
@@ -579,7 +621,11 @@ export default function TakeExamPage() {
           <button
             type="button"
             onClick={handleNext}
-            className="flex items-center gap-2 px-8 py-3.5 rounded-xl text-sm font-extrabold bg-primary hover:bg-primary/95 text-white hover:shadow-lg hover:shadow-primary/10 transition-all hover:-translate-y-0.5"
+            disabled={!isCurrentAnswered}
+            className={cn(
+              "flex items-center gap-2 px-8 py-3.5 rounded-xl text-sm font-extrabold bg-primary hover:bg-primary/95 text-white hover:shadow-lg hover:shadow-primary/10 transition-all hover:-translate-y-0.5",
+              !isCurrentAnswered && "opacity-50 cursor-not-allowed hover:translate-y-0 hover:shadow-none"
+            )}
           >
             <span>{t("common.next") || "التالي"}</span>
             {locale === "ar" ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
@@ -588,10 +634,10 @@ export default function TakeExamPage() {
           <button
             type="button"
             onClick={handleSubmitExam}
-            disabled={submitMutation.isPending}
+            disabled={submitMutation.isPending || !isCurrentAnswered}
             className={cn(
               "flex items-center gap-2 px-8 py-3.5 rounded-xl text-sm font-extrabold bg-gradient-to-r from-success-600 to-[#047857] hover:from-[#047857] hover:to-success-600 text-white shadow-md hover:shadow-lg hover:shadow-success-500/20 transition-all hover:-translate-y-0.5 cursor-pointer",
-              submitMutation.isPending && "opacity-50 cursor-not-allowed"
+              (submitMutation.isPending || !isCurrentAnswered) && "opacity-50 cursor-not-allowed hover:translate-y-0 hover:shadow-none"
             )}
           >
             {submitMutation.isPending ? (
