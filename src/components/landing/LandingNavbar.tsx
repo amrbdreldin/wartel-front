@@ -20,11 +20,18 @@ import { GraduationCap, LayoutDashboard, Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+const emptySubscribe = () => () => {};
 
 export function LandingNavbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const params = useParams();
   const locale = params.locale as string;
   const t = useTranslations("landing.nav");
@@ -39,12 +46,13 @@ export function LandingNavbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const initials = user?.full_name
-    ?.split(" ")
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase() || "U";
+  const nameParts = (user?.full_name || "").trim().split(/\s+/).filter(Boolean);
+  const initials =
+    nameParts.length >= 2
+      ? (nameParts[0][0] + nameParts[1][0]).toUpperCase()
+      : nameParts.length === 1
+        ? nameParts[0].slice(0, 2).toUpperCase()
+        : "U";
 
   // Determine role-based dashboard and extra page links
   const role = user?.role;
@@ -78,14 +86,14 @@ export function LandingNavbar() {
   return (
     <nav
       className={cn(
-        "fixed w-full z-50 transition-all duration-300",
+        "fixed inset-x-0 top-0 w-full z-50 transition-all duration-300",
         scrolled
           ? "py-2 bg-surface/85 backdrop-blur-md border-b border-primary/10 shadow-sm"
           : "py-4 bg-transparent"
       )}
     >
-      <div className="container mx-auto px-4 md:px-8 flex justify-between items-center">
-        <Logo size="md" />
+      <div className="container mx-auto px-3 sm:px-4 md:px-8 flex justify-between items-center gap-2 min-w-0">
+        <Logo size="md" compactOnMobile />
 
         {/* Desktop Links */}
         <div className="hidden md:flex items-center gap-8 text-primary font-semibold">
@@ -116,18 +124,18 @@ export function LandingNavbar() {
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-2 md:gap-3 shrink-0">
           <ThemeToggle />
           <LocaleSwitcher />
 
-          {isAuthenticated && user ? (
+          {mounted && isAuthenticated && user ? (
             /* ── Authenticated: user avatar - direct link to dashboard ── */
             <Link
               href={dashboardHref}
-              className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="flex shrink-0 items-center gap-2 rounded-lg p-1 sm:px-2 sm:py-1.5 hover:bg-muted transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               aria-label={t("myAccount")}
             >
-              <Avatar className="h-8 w-8">
+              <Avatar className="h-8 w-8 shrink-0">
                 <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
                   {initials}
                 </AvatarFallback>
@@ -156,7 +164,7 @@ export function LandingNavbar() {
 
           {/* Mobile Hamburger Menu */}
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-            <SheetTrigger className="md:hidden inline-flex items-center justify-center rounded-md text-sm font-medium hover:bg-accent hover:text-accent-foreground h-10 w-10 cursor-pointer outline-none transition-colors">
+            <SheetTrigger className="md:hidden shrink-0 inline-flex items-center justify-center rounded-md text-sm font-medium hover:bg-accent hover:text-accent-foreground h-9 w-9 sm:h-10 sm:w-10 cursor-pointer outline-none transition-colors">
               <Menu className="h-6 w-6 text-foreground" />
               <span className="sr-only">Toggle Menu</span>
             </SheetTrigger>
@@ -173,7 +181,7 @@ export function LandingNavbar() {
                 <a href={`/${locale}#faq`} onClick={() => setMenuOpen(false)} className="text-lg font-bold text-foreground hover:text-primary transition-colors">{t("faq")}</a>
 
                 <div className="mt-6 pt-6 border-t border-border/50 flex flex-col gap-4">
-                  {isAuthenticated && user ? (
+                  {mounted && isAuthenticated && user ? (
                     /* Mobile: authenticated state */
                     <>
                       <div className="flex items-center gap-3 pb-3 border-b border-border/30">

@@ -8,6 +8,7 @@ interface LogoProps {
   className?: string;
   showText?: boolean;
   size?: "sm" | "md" | "lg";
+  compactOnMobile?: boolean;
 }
 
 const sizeMap = {
@@ -26,10 +27,18 @@ import { useLocale } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
 
-export function Logo({ className, showText = true, size = "md" }: LogoProps) {
+export function Logo({ className, showText = true, size = "md", compactOnMobile = false }: LogoProps) {
   const locale = useLocale();
   return (
-    <Link href={`/${locale}`} className={cn("flex items-center gap-3 cursor-pointer", className)}>
+    <Link
+      href={`/${locale}`}
+      className={cn(
+        compactOnMobile
+          ? "flex min-w-0 shrink items-center gap-2 sm:gap-3 cursor-pointer"
+          : "flex items-center gap-3 cursor-pointer",
+        className
+      )}
+    >
       <Image
         src="/logo.png"
         alt="Waratel Logo"
@@ -37,14 +46,16 @@ export function Logo({ className, showText = true, size = "md" }: LogoProps) {
         height={56}
         className={cn(
           "object-contain rounded-xl",
-          sizeMap[size]
+          compactOnMobile && "shrink-0",
+          compactOnMobile && size === "md" ? "h-9 w-9 sm:h-12 sm:w-12" : sizeMap[size]
         )}
       />
       {showText && (
         <span
           className={cn(
             "font-heading font-black text-foreground tracking-tight",
-            textSizeMap[size]
+            compactOnMobile && "truncate",
+            compactOnMobile && size === "md" ? "text-base sm:text-xl" : textSizeMap[size]
           )}
         >
            أكاديمية ورتل
