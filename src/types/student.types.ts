@@ -276,11 +276,14 @@ export interface DashboardTamamCard {
 export interface DashboardSessionDay {
   day: string;
   time: string;
+  teacher_id?: number | null;
+  teacher_name?: string | null;
 }
 
 export interface StudentDashboardGroup {
   id: number;
   name: string;
+  is_multi_teacher?: boolean;
   teacher_name: string | null;
   session_days: DashboardSessionDay[];
   has_tamam: boolean;

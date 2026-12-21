@@ -9,6 +9,8 @@ import type { ApiResponse } from "@/types/api.types";
 export interface GroupSessionDay {
   day: string;
   time: string;
+  teacher_id?: number | null;
+  teacher_name?: string | null;
 }
 
 export interface DirectJoinGroupRole {
@@ -20,7 +22,8 @@ export interface DirectJoinGroup {
   group_id: number;
   group_name: string;
   track_name: string;
-  teacher_name: string;
+  teacher_name: string | null;
+  is_multi_teacher?: boolean;
   direct_join?: "yes" | "no" | number | boolean;
   requires_audio?: number;
   group_session_days: GroupSessionDay[];
@@ -72,8 +75,9 @@ export interface AvailableGroup {
   track_name: string;
   course_id: number;
   course_name: string;
-  teacher_id: number;
-  teacher_name: string;
+  teacher_id: number | null;
+  teacher_name: string | null;
+  is_multi_teacher?: boolean;
   type: string;
   start_date: string;
   max_number: number;

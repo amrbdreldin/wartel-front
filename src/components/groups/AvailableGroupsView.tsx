@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import type { AvailableGroup, GroupSessionDay } from "@/services/group.service";
 import type { ApiError } from "@/types/api.types";
 import type { AxiosError } from "axios";
-import { AlertCircle, CalendarClock, CheckCircle2, Mic, Users } from "lucide-react";
+import { AlertCircle, CalendarClock, CheckCircle2, GraduationCap, Mic, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { GroupVoiceRecorder, MIN_VOICE_SECONDS, isVoiceValid } from "./GroupVoiceRecorder";
 
@@ -24,7 +24,7 @@ function getApplyErrorMessages(error: unknown): string[] {
   return data?.message ? [data.message] : [];
 }
 
-function SessionDays({ days }: { days?: GroupSessionDay[] }) {
+function SessionDays({ days, isMultiTeacher = false }: { days?: GroupSessionDay[]; isMultiTeacher?: boolean }) {
   const t = useTranslations("availableGroups");
 
   if (!days?.length) {
@@ -32,14 +32,25 @@ function SessionDays({ days }: { days?: GroupSessionDay[] }) {
   }
 
   return (
-    <ul className="flex flex-wrap gap-2">
-      {days.map((session) => (
+    <ul className={cn(isMultiTeacher ? "flex flex-col gap-2" : "flex flex-wrap gap-2")}>
+      {days.map((session, idx) => (
         <li
-          key={`${session.day}-${session.time}`}
-          className="rounded-lg bg-muted px-2.5 py-1 text-sm font-medium text-foreground"
+          key={`${session.day}-${session.time}-${session.teacher_id ?? idx}`}
+          className={cn(
+            "rounded-lg bg-muted px-2.5 py-1.5 text-sm font-medium text-foreground min-w-0",
+            isMultiTeacher && "flex flex-wrap items-center justify-between gap-2"
+          )}
         >
-          {session.day} <span className="text-muted-foreground">·</span>{" "}
-          <span dir="auto">{session.time}</span>
+          <span>
+            {session.day} <span className="text-muted-foreground">·</span>{" "}
+            <span dir="auto">{session.time}</span>
+          </span>
+          {isMultiTeacher && session.teacher_name && (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary break-words min-w-0">
+              <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="break-words">{session.teacher_name}</span>
+            </span>
+          )}
         </li>
       ))}
     </ul>
@@ -91,7 +102,7 @@ function AvailableGroupCard({ group }: { group: AvailableGroup }) {
           <CalendarClock className="h-4 w-4" />
           {t("schedule")}
         </p>
-        <SessionDays days={group.session_days} />
+        <SessionDays days={group.session_days} isMultiTeacher={Boolean(group.is_multi_teacher)} />
       </div>
 
       {requiresAudio && !applied && (

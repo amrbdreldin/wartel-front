@@ -71,6 +71,7 @@ export interface TeacherNote {
 export interface TeacherDashboardGroup {
   id: number;
   name: string;
+  is_multi_teacher?: boolean;
   student_count: number;
   session_days: Array<{
     day: string;

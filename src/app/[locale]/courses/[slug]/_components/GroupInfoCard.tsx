@@ -128,7 +128,7 @@ export function GroupInfoCard({
                         <span className="font-bold text-sm sm:text-base text-foreground block">
                           {group.group_name}
                         </span>
-                        {group.teacher_name && (
+                        {!group.is_multi_teacher && group.teacher_name && (
                           <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
                             <GraduationCap className="w-3.5 h-3.5 shrink-0 text-accent" aria-hidden="true" />
                             <span className="truncate">{group.teacher_name}</span>
@@ -155,12 +155,21 @@ export function GroupInfoCard({
                       {group.group_session_days.map((session, sIdx) => (
                         <span
                           key={sIdx}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted/80 text-[11px] font-medium text-foreground border border-border/50"
+                          className="inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded-md bg-muted/80 text-[11px] font-medium text-foreground border border-border/50 max-w-full"
                         >
                           <span>{session.day}</span>
                           <span className="text-muted-foreground">·</span>
-                          <Clock className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
+                          <Clock className="w-3 h-3 text-muted-foreground shrink-0" aria-hidden="true" />
                           <span>{session.time}</span>
+                          {group.is_multi_teacher && session.teacher_name && (
+                            <>
+                              <span className="text-muted-foreground">·</span>
+                              <span className="inline-flex items-center gap-1 text-accent font-semibold break-words min-w-0">
+                                <GraduationCap className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                <span className="break-words">{session.teacher_name}</span>
+                              </span>
+                            </>
+                          )}
                         </span>
                       ))}
                     </div>
@@ -222,7 +231,7 @@ export function GroupInfoCard({
               </div>
 
               {/* Teacher */}
-              {selectedGroup.teacher_name && (
+              {!selectedGroup.is_multi_teacher && selectedGroup.teacher_name && (
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/40">
                   <span className="text-xs text-muted-foreground flex items-center gap-1.5">
                     <GraduationCap className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
@@ -246,16 +255,27 @@ export function GroupInfoCard({
                   {selectedGroup.group_session_days.map((session, index) => (
                     <div
                       key={index}
-                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-muted/60 border border-border/60 transition-colors hover:bg-muted"
+                      className={cn(
+                        "inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-xl bg-muted/60 border border-border/60 transition-colors hover:bg-muted min-w-0",
+                        selectedGroup.is_multi_teacher && "w-full justify-between"
+                      )}
                     >
-                      <span className="text-xs sm:text-sm font-semibold text-foreground">
-                        {session.day}
+                      <span className="inline-flex items-center gap-2">
+                        <span className="text-xs sm:text-sm font-semibold text-foreground">
+                          {session.day}
+                        </span>
+                        <div className="w-px h-3.5 bg-border" />
+                        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                          <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          {session.time}
+                        </span>
                       </span>
-                      <div className="w-px h-3.5 bg-border" />
-                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                        <Clock className="w-3 h-3" aria-hidden="true" />
-                        {session.time}
-                      </span>
+                      {selectedGroup.is_multi_teacher && session.teacher_name && (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent break-words min-w-0">
+                          <GraduationCap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span className="break-words">{session.teacher_name}</span>
+                        </span>
+                      )}
                     </div>
                   ))}
                 </div>

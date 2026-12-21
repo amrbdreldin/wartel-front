@@ -95,44 +95,57 @@ export function MyGroupsSection({ groups }: MyGroupsSectionProps) {
 
                 {/* Details Box */}
                 <div className="bg-muted/40 border border-border/30 rounded-2xl p-3.5 sm:p-4 space-y-3 mt-auto">
-                  {/* Teacher */}
-                  <div className="flex items-center gap-2.5 text-xs sm:text-sm min-w-0">
-                    <div className="w-7 h-7 rounded-xl bg-background/80 border border-border/40 flex items-center justify-center shrink-0 text-primary">
-                      <GraduationCap className="w-4 h-4" />
+                  {/* Teacher (only shown as a single header row for single-teacher groups) */}
+                  {!group.is_multi_teacher && (
+                    <div className="flex items-center gap-2.5 text-xs sm:text-sm min-w-0">
+                      <div className="w-7 h-7 rounded-xl bg-background/80 border border-border/40 flex items-center justify-center shrink-0 text-primary">
+                        <GraduationCap className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="text-muted-foreground font-semibold me-1.5">
+                          {t("student.teacher")}:
+                        </span>
+                        <span className="font-bold text-foreground break-words">
+                          {group.teacher_name || t("student.noTeacherAssigned")}
+                        </span>
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="text-muted-foreground font-semibold me-1.5">
-                        {t("student.teacher")}:
-                      </span>
-                      <span className="font-bold text-foreground break-words">
-                        {group.teacher_name || t("student.noTeacherAssigned")}
-                      </span>
-                    </div>
-                  </div>
+                  )}
 
                   {/* Schedule / Session Days */}
-                  <div className="pt-2.5 border-t border-border/40 space-y-2">
+                  <div className={cn("space-y-2", !group.is_multi_teacher && "pt-2.5 border-t border-border/40")}>
                     <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
                       <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
                       <span>{t("student.sessionDays")}</span>
                     </div>
 
                     {group.session_days && group.session_days.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                      <div className={cn(group.is_multi_teacher ? "flex flex-col gap-2" : "flex flex-wrap gap-1.5 sm:gap-2")}>
                         {group.session_days.map((dayItem, idx) => (
                           <span
                             key={`${group.id}-day-${idx}`}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-background/90 border border-border/50 text-xs font-bold text-foreground shadow-2xs"
+                            className={cn(
+                              "inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 px-2.5 py-1.5 rounded-xl bg-background/90 border border-border/50 text-xs font-bold text-foreground shadow-2xs min-w-0",
+                              group.is_multi_teacher && "w-full justify-between"
+                            )}
                           >
-                            <span>{dayItem.day}</span>
-                            {dayItem.time && (
-                              <>
-                                <span className="text-muted-foreground/50">•</span>
-                                <span className="inline-flex items-center gap-1 text-primary font-extrabold" dir="ltr">
-                                  <Clock className="w-3 h-3 shrink-0" />
-                                  {dayItem.time}
-                                </span>
-                              </>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span>{dayItem.day}</span>
+                              {dayItem.time && (
+                                <>
+                                  <span className="text-muted-foreground/50">•</span>
+                                  <span className="inline-flex items-center gap-1 text-primary font-extrabold" dir="ltr">
+                                    <Clock className="w-3 h-3 shrink-0" />
+                                    {dayItem.time}
+                                  </span>
+                                </>
+                              )}
+                            </span>
+                            {group.is_multi_teacher && dayItem.teacher_name && (
+                              <span className="inline-flex items-center gap-1 text-muted-foreground font-semibold break-words min-w-0">
+                                <GraduationCap className="w-3.5 h-3.5 text-primary shrink-0" />
+                                <span className="break-words">{dayItem.teacher_name}</span>
+                              </span>
                             )}
                           </span>
                         ))}
