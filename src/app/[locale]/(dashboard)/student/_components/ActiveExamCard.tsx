@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardCheck, Calendar, Sparkles } from "lucide-react";
+import { ClipboardCheck, Calendar, Sparkles, ArrowLeft, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -25,13 +25,16 @@ export function ActiveExamCard({ nextExam, locale }: ActiveExamCardProps) {
   const [showSelfExamModal, setShowSelfExamModal] = useState(false);
 
   const exams = Array.isArray(nextExam) ? nextExam : nextExam ? [nextExam] : [];
+  const primaryExam = exams[0];
 
   return (
     <>
-      <CreateSelfExamModal
-        isOpen={showSelfExamModal}
-        onClose={() => setShowSelfExamModal(false)}
-      />
+      {exams.length === 0 && (
+        <CreateSelfExamModal
+          isOpen={showSelfExamModal}
+          onClose={() => setShowSelfExamModal(false)}
+        />
+      )}
       <div className="bg-card rounded-3xl p-6 border border-border/50 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.05)] dark:hover:shadow-[0_20px_40px_rgb(0,0,0,0.25)] hover:-translate-y-1.5 transition-all duration-500 group flex flex-col h-full relative overflow-hidden">
 
       {/* Premium glow effects */}
@@ -124,14 +127,28 @@ export function ActiveExamCard({ nextExam, locale }: ActiveExamCardProps) {
       )}
 
       <div className="mt-auto pt-4 border-t border-border/30">
-        <button
-          type="button"
-          onClick={() => setShowSelfExamModal(true)}
-          className="min-h-[44px] w-full text-xs font-extrabold text-primary-foreground bg-primary hover:bg-primary/90 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl shadow-md shadow-primary/20 transition-all duration-300 cursor-pointer"
-        >
-          <Sparkles className="h-4 w-4 shrink-0" />
-          <span>{t("student.createSelfExamBtn")}</span>
-        </button>
+        {primaryExam ? (
+          <Link
+            href={`/${locale}/student/exams/${primaryExam.id}`}
+            className="min-h-[44px] w-full text-xs font-extrabold text-primary-foreground bg-primary hover:bg-primary/90 inline-flex items-center justify-center gap-2 group/link px-4 py-2.5 rounded-xl shadow-md shadow-primary/20 transition-all duration-300"
+          >
+            <span>{t("student.startExam")}</span>
+            {locale === "ar" ? (
+              <ArrowLeft className="h-4 w-4 shrink-0 transition-transform group-hover/link:-translate-x-1" />
+            ) : (
+              <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover/link:translate-x-1" />
+            )}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowSelfExamModal(true)}
+            className="min-h-[44px] w-full text-xs font-extrabold text-primary-foreground bg-primary hover:bg-primary/90 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl shadow-md shadow-primary/20 transition-all duration-300 cursor-pointer"
+          >
+            <Sparkles className="h-4 w-4 shrink-0" />
+            <span>{t("student.createSelfExamBtn")}</span>
+          </button>
+        )}
       </div>
       </div>
     </>
