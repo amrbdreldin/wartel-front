@@ -56,7 +56,7 @@ const studentNavigation: NavGroup[] = [
   {
     items: [
       { labelKey: "nav.dashboard", href: "/student", icon: LayoutDashboard },
-      { labelKey: "nav.prayerChart", href: "/prayer-chart", icon: MoonStar, featured: "prayer" },
+      { labelKey: "nav.prayerChart", href: "/student/prayer-chart", icon: MoonStar, featured: "prayer" },
       { labelKey: "nav.tasmeeAi", href: "/student/tasmee-ai", icon: Mic, featured: "ai", badgeText: "AI" },
       { labelKey: "common.profile", href: "/student/[userId]/profile-details", icon: User },
       // { labelKey: "nav.tamam", href: "/student/tamam", icon: BookOpen },
@@ -100,7 +100,7 @@ const parentNavigation: NavGroup[] = [
   {
     items: [
       { labelKey: "nav.dashboard", href: "/parent", icon: LayoutDashboard },
-      { labelKey: "nav.prayerChart", href: "/prayer-chart", icon: MoonStar, featured: "prayer" },
+      { labelKey: "nav.prayerChart", href: "/parent/prayer-chart", icon: MoonStar, featured: "prayer" },
       { labelKey: "nav.tasmeeAi", href: "/parent/tasmee-ai", icon: Mic, featured: "ai", badgeText: "AI" },
       { labelKey: "nav.availableGroups", href: "/parent/available-groups", icon: UserPlus },
       { labelKey: "nav.contactUs", href: "/parent/contact-us", icon: Headphones },

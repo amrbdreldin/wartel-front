@@ -249,7 +249,7 @@ function MosqueIllustration() {
   );
 }
 
-export function KidsPrayerChart() {
+export function KidsPrayerChart({ embedded = false }: { embedded?: boolean } = {}) {
   const [hydrated, setHydrated] = useState(false);
   const [data, setData] = useState<StoredPrayerData>(() => {
     const now = new Date();
@@ -446,12 +446,20 @@ export function KidsPrayerChart() {
 
   return (
     <div
-      className="relative min-h-screen overflow-x-clip bg-[#f7f4eb] pb-16 pt-24 sm:pt-28 dark:bg-slate-950"
-      style={{
-        backgroundImage:
-          "radial-gradient(rgba(13, 122, 141, 0.08) 1.2px, transparent 1.2px)",
-        backgroundSize: "22px 22px",
-      }}
+      className={
+        embedded
+          ? "relative overflow-x-clip pb-8"
+          : "relative min-h-screen overflow-x-clip bg-[#f7f4eb] pb-16 pt-24 sm:pt-28 dark:bg-slate-950"
+      }
+      style={
+        embedded
+          ? undefined
+          : {
+              backgroundImage:
+                "radial-gradient(rgba(13, 122, 141, 0.08) 1.2px, transparent 1.2px)",
+              backgroundSize: "22px 22px",
+            }
+      }
     >
       {/* Celebration Animations Overlay */}
       <CelebrationOverlay
@@ -469,7 +477,7 @@ export function KidsPrayerChart() {
         </div>
       )}
 
-      <div className="container mx-auto max-w-5xl px-3 sm:px-6">
+      <div className={embedded ? "mx-auto max-w-5xl" : "container mx-auto max-w-5xl px-3 sm:px-6"}>
         {/* Main Parchment Card */}
         <div className="relative overflow-hidden rounded-[28px] border-2 border-[#0e7d91]/20 bg-[#fffdf8]/95 p-4 shadow-[0_18px_50px_-15px_rgba(14,125,145,0.22)] sm:p-8 dark:border-teal-800/60 dark:bg-slate-900/95">
           {/* Decorative corner accents */}
