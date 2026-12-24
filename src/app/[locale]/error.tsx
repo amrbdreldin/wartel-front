@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { Button } from "@/components/ui/button";
 import { useTranslations, useLocale } from "next-intl";
 import { AlertCircle, Home, RefreshCw } from "lucide-react";
@@ -22,7 +23,8 @@ export default function ErrorBoundary({
   }, [error]);
 
   return (
-    <div className="relative flex min-h-[80vh] items-center justify-center p-4">
+    <div className="relative flex min-h-screen items-center justify-center px-4 pt-24 pb-12">
+      <LandingNavbar solid />
       {/* Decorative background blur blobs */}
       <div className="absolute top-1/4 left-1/4 -z-10 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
       <div className="absolute bottom-1/4 right-1/4 -z-10 h-72 w-72 rounded-full bg-amber-500/10 blur-3xl" />

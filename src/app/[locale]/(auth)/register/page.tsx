@@ -44,7 +44,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center gradient-primary py-8 px-4 relative overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center gradient-primary pt-24 pb-8 sm:pt-28 px-4 relative overflow-hidden">
       {/* ── Premium Ambient Background Orbs ── */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10">
         <div className="absolute -top-[45%] -start-[35%] w-[90%] h-[90%] rounded-full bg-white/10 dark:bg-white/5 blur-[120px] animate-pulse-slow" />

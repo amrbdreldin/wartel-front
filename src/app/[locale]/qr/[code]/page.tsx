@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { AlertCircle, ArrowRight, ExternalLink, Loader2, RefreshCw } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
+import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
@@ -56,7 +57,8 @@ export default function QrRedirectPage({
   }, [safeTargetUrl]);
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
+    <div className="relative flex min-h-screen flex-col items-center justify-center px-4 pt-24 pb-8 sm:px-6 sm:pt-28 lg:px-8">
+      <LandingNavbar solid />
       {/* Background decorations */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10">
         <div className="absolute -top-[40%] -start-[30%] w-[80%] h-[80%] rounded-full bg-primary/10 dark:bg-primary/20 blur-[130px] animate-pulse-slow" />

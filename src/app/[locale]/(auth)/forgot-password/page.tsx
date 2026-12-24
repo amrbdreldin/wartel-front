@@ -8,7 +8,7 @@ import { ForgotPasswordForm } from "./_components/ForgotPasswordForm";
 
 export default function ForgotPasswordPage() {
   return (
-    <div className="relative flex min-h-screen overflow-hidden">
+    <div className="relative flex min-h-screen overflow-hidden pt-16">
       {/* ── Left Decorative Panel ──── */}
       <div className="hidden lg:flex lg:w-1/2 relative items-center justify-center gradient-primary overflow-hidden">
         <div

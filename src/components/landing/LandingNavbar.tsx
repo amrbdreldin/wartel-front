@@ -17,14 +17,18 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { UserRole } from "@/types/enums";
 import { GraduationCap, LayoutDashboard, Menu } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 const emptySubscribe = () => () => {};
 
-export function LandingNavbar() {
+interface LandingNavbarProps {
+  /** Force the solid frosted header background even at the top of the page. */
+  solid?: boolean;
+}
+
+export function LandingNavbar({ solid = false }: LandingNavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const mounted = useSyncExternalStore(
@@ -32,8 +36,7 @@ export function LandingNavbar() {
     () => true,
     () => false
   );
-  const params = useParams();
-  const locale = params.locale as string;
+  const locale = useLocale();
   const t = useTranslations("landing.nav");
   const tCommon = useTranslations("common");
   const { user, isAuthenticated } = useAuth();
@@ -87,8 +90,8 @@ export function LandingNavbar() {
     <nav
       className={cn(
         "fixed inset-x-0 top-0 w-full z-50 transition-all duration-300",
-        scrolled
-          ? "py-2 bg-surface/85 backdrop-blur-md border-b border-primary/10 shadow-sm"
+        solid || scrolled
+          ? "py-2 bg-surface/90 backdrop-blur-md border-b border-primary/10 shadow-sm"
           : "py-4 bg-transparent"
       )}
     >
