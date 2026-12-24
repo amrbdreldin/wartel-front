@@ -103,25 +103,49 @@ export function MobileSidebar({ open, onClose, locale, onLogoutClick }: MobileSi
                   
                   const hasRedDot = badgeCount > 0;
 
+                  const isPrayer = item.featured === "prayer";
+                  const isAi = item.featured === "ai";
+                  const isFeatured = isPrayer || isAi;
+
                   return (
                     <li key={item.href}>
                       <Link
                         href={href}
                         onClick={onClose}
                         className={cn(
-                          "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                          isActive
-                            ? "bg-accent text-accent-foreground"
-                            : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                          "flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all",
+                          isPrayer
+                            ? isActive
+                              ? "bg-gradient-to-l from-amber-500 to-orange-500 font-bold text-white shadow-sm ring-1 ring-amber-400"
+                              : "border border-amber-300/70 bg-gradient-to-l from-amber-50 to-orange-50/60 font-bold text-amber-900 hover:border-amber-400 hover:from-amber-100 hover:to-orange-50 dark:border-amber-700/60 dark:from-amber-950/50 dark:to-orange-950/30 dark:text-amber-200"
+                            : isAi
+                              ? isActive
+                                ? "bg-gradient-to-l from-teal-600 to-cyan-600 font-bold text-white shadow-sm ring-1 ring-teal-400"
+                                : "border border-teal-300/70 bg-gradient-to-l from-teal-50 to-cyan-50/60 font-bold text-teal-900 hover:border-teal-400 hover:from-teal-100 hover:to-cyan-50 dark:border-teal-700/60 dark:from-teal-950/50 dark:to-cyan-950/30 dark:text-teal-200"
+                              : isActive
+                                ? "bg-accent font-medium text-accent-foreground"
+                                : "font-medium text-muted-foreground hover:bg-accent/50 hover:text-foreground"
                         )}
                       >
-                        <div className="relative shrink-0">
+                        <div className={cn(
+                          "relative shrink-0",
+                          isFeatured && "flex h-7 w-7 items-center justify-center rounded-lg",
+                          isPrayer && (isActive ? "bg-white/20" : "bg-amber-400/25 text-amber-600 dark:text-amber-300"),
+                          isAi && (isActive ? "bg-white/20" : "bg-teal-500/20 text-teal-600 dark:text-teal-300")
+                        )}>
                           <item.icon
                             className={cn(
-                              "h-5 w-5 shrink-0",
-                              isActive
-                                ? "text-primary"
-                                : "text-muted-foreground"
+                              "shrink-0",
+                              isFeatured ? "h-4 w-4" : "h-5 w-5",
+                              isFeatured
+                                ? isActive
+                                  ? "text-white"
+                                  : isPrayer
+                                    ? "text-amber-600 dark:text-amber-300"
+                                    : "text-teal-600 dark:text-teal-300"
+                                : isActive
+                                  ? "text-primary"
+                                  : "text-muted-foreground"
                             )}
                           />
                           {hasRedDot && (
@@ -134,8 +158,20 @@ export function MobileSidebar({ open, onClose, locale, onLogoutClick }: MobileSi
                             />
                           )}
                         </div>
-                        <span>{t(item.labelKey)}</span>
-                        {badgeCount > 0 && (
+                        <span className="truncate">{t(item.labelKey)}</span>
+                        {item.badgeText && (
+                          <span
+                            className={cn(
+                              "ms-auto rounded-full px-2 py-0.5 text-[10px] font-black tracking-wide",
+                              isActive
+                                ? "bg-white/25 text-white"
+                                : "bg-teal-600 text-white"
+                            )}
+                          >
+                            {item.badgeText}
+                          </span>
+                        )}
+                        {!item.badgeText && badgeCount > 0 && (
                           <span
                             className="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-dark-red px-1.5 text-xs font-bold text-dark-red-foreground animate-in zoom-in duration-300"
                             aria-label={t("unread", { count: badgeCount })}

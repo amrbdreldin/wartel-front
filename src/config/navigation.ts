@@ -1,6 +1,6 @@
 import { UserRole } from "@/types/enums";
 import {
-  AlertTriangle, Baby, Bell, CalendarCheck, ClipboardCheck, FileText, Headphones, HelpCircle, LayoutDashboard, Library, MessageSquare, User, UserPlus, Users, Scroll,
+  AlertTriangle, Baby, Bell, CalendarCheck, ClipboardCheck, FileText, Headphones, HelpCircle, LayoutDashboard, Library, MessageSquare, Mic, MoonStar, User, UserPlus, Users, Scroll,
   type LucideIcon
 } from "lucide-react";
 
@@ -13,6 +13,8 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   badge?: number;
+  badgeText?: string;
+  featured?: "prayer" | "ai";
   children?: NavItem[];
 }
 
@@ -54,6 +56,8 @@ const studentNavigation: NavGroup[] = [
   {
     items: [
       { labelKey: "nav.dashboard", href: "/student", icon: LayoutDashboard },
+      { labelKey: "nav.prayerChart", href: "/prayer-chart", icon: MoonStar, featured: "prayer" },
+      { labelKey: "nav.tasmeeAi", href: "/student/tasmee-ai", icon: Mic, featured: "ai", badgeText: "AI" },
       { labelKey: "common.profile", href: "/student/[userId]/profile-details", icon: User },
       // { labelKey: "nav.tamam", href: "/student/tamam", icon: BookOpen },
       { labelKey: "nav.werd", href: "/student/werd", icon: Scroll },
@@ -96,6 +100,8 @@ const parentNavigation: NavGroup[] = [
   {
     items: [
       { labelKey: "nav.dashboard", href: "/parent", icon: LayoutDashboard },
+      { labelKey: "nav.prayerChart", href: "/prayer-chart", icon: MoonStar, featured: "prayer" },
+      { labelKey: "nav.tasmeeAi", href: "/parent/tasmee-ai", icon: Mic, featured: "ai", badgeText: "AI" },
       { labelKey: "nav.availableGroups", href: "/parent/available-groups", icon: UserPlus },
       { labelKey: "nav.contactUs", href: "/parent/contact-us", icon: Headphones },
     ],
