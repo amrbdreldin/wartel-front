@@ -18,7 +18,7 @@ export function TestimonialsSection() {
 
         <div className="grid md:grid-cols-3 gap-8 pt-8">
           <div className="bg-background rounded-3xl p-8 border border-border/50 shadow-sm relative mt-6 hover:-translate-y-1 transition-transform cursor-default">
-            <div className="absolute -top-8 end-8 w-16 h-16 rounded-full bg-primary/10 border-4 border-background flex items-center justify-center text-primary text-2xl font-black shadow-sm">ع</div>
+            <div className="absolute -top-8 end-8 w-16 h-16 rounded-full bg-primary/10 border-4 border-background flex items-center justify-center text-primary text-2xl font-black shadow-sm">{t("t1Name").charAt(0)}</div>
             <div className="flex gap-1 text-warning-400 mb-4 mt-2">
               <Star className="h-4 w-4 fill-current" /><Star className="h-4 w-4 fill-current" /><Star className="h-4 w-4 fill-current" /><Star className="h-4 w-4 fill-current" /><Star className="h-4 w-4 fill-current" />
             </div>
@@ -29,7 +29,7 @@ export function TestimonialsSection() {
           </div>
 
           <div className="bg-background rounded-3xl p-8 border border-border/50 shadow-sm relative mt-6 hover:-translate-y-1 transition-transform cursor-default">
-            <div className="absolute -top-8 end-8 w-16 h-16 rounded-full bg-primary/10 border-4 border-background flex items-center justify-center text-primary text-2xl font-black shadow-sm">م</div>
+            <div className="absolute -top-8 end-8 w-16 h-16 rounded-full bg-primary/10 border-4 border-background flex items-center justify-center text-primary text-2xl font-black shadow-sm">{t("t2Name").charAt(0)}</div>
             <div className="flex gap-1 text-warning-400 mb-4 mt-2">
               <Star className="h-4 w-4 fill-current" /><Star className="h-4 w-4 fill-current" /><Star className="h-4 w-4 fill-current" /><Star className="h-4 w-4 fill-current" /><Star className="h-4 w-4 fill-current" />
             </div>
@@ -40,7 +40,7 @@ export function TestimonialsSection() {
           </div>
 
           <div className="bg-background rounded-3xl p-8 border border-border/50 shadow-sm relative mt-6 hover:-translate-y-1 transition-transform cursor-default">
-            <div className="absolute -top-8 end-8 w-16 h-16 rounded-full bg-primary/10 border-4 border-background flex items-center justify-center text-primary text-2xl font-black shadow-sm">ن</div>
+            <div className="absolute -top-8 end-8 w-16 h-16 rounded-full bg-primary/10 border-4 border-background flex items-center justify-center text-primary text-2xl font-black shadow-sm">{t("t3Name").charAt(0)}</div>
             <div className="flex gap-1 text-warning-400 mb-4 mt-2">
               <Star className="h-4 w-4 fill-current" /><Star className="h-4 w-4 fill-current" /><Star className="h-4 w-4 fill-current" /><Star className="h-4 w-4 fill-current" /><div className="relative"><StarHalf className="h-4 w-4 fill-current absolute top-0 start-0" /><Star className="h-4 w-4 fill-current opacity-30" /></div>
             </div>

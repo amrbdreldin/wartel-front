@@ -77,7 +77,7 @@ export function HeroSection() {
               </div>
               <Image
                 src="/hero.png"
-                alt="القرآن الكريم"
+                alt={locale === "ar" ? "القرآن الكريم" : "The Holy Quran"}
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="w-full h-full object-cover absolute inset-0 z-10"

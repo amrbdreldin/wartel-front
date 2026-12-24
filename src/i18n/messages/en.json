@@ -81,7 +81,9 @@
     "backToTeacher": "Back to Teacher Dashboard",
     "returnToTeacherSuccess": "Successfully returned to teacher dashboard!",
     "returnToParentSuccess": "Successfully returned to parent dashboard!",
-    "switchToStudent": "Switch to Student"
+    "switchToStudent": "Switch to Student",
+    "comingSoonDesc": "This page is under development and will be available soon.",
+    "notFoundDesc": "Page not found"
   },
   "auth": {
     "login": "Login",
@@ -294,7 +296,11 @@
     "telegramOpenButton": "Open Telegram & Start",
     "telegramCopyLink": "Copy Link",
     "telegramCopied": "Telegram link copied successfully!",
-    "telegramWarning": "Important: You won't receive admission results and schedules until you tap «Start» in the bot."
+    "telegramWarning": "Important: You won't receive admission results and schedules until you tap «Start» in the bot.",
+    "securityCheckRequired": "Please complete the security verification above before continuing.",
+    "surahMuzzammilRef": "Surah Al-Muzzammil - Ayah 4",
+    "brandWordmark": "Wartel",
+    "instructionsPageSubtitle": "We are delighted to have you join us on the journey of memorizing the Book of Allah. Please read the following instructions and guidelines carefully before starting registration."
   },
   "student": {
     "group": "Group",
@@ -1648,7 +1654,10 @@
     "close": "Close",
     "pageTitle": "Notifications",
     "pageSubtitle": "All notifications and alerts sent to you by the administration",
-    "viewAll": "View all notifications"
+    "viewAll": "View all notifications",
+    "minuteShort": "m",
+    "hourShort": "h",
+    "imageAlt": "Notification image"
   },
   "unread": "{count} unread",
   "warningsTable": {

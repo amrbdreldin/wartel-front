@@ -24,12 +24,50 @@ function getApplyErrorMessages(error: unknown): string[] {
   return data?.message ? [data.message] : [];
 }
 
+const DAY_KEY_MAP: Record<string, "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri"> = {
+  "السبت": "sat",
+  "الأحد": "sun",
+  "الاحد": "sun",
+  "الإثنين": "mon",
+  "الاثنين": "mon",
+  "الثلاثاء": "tue",
+  "الثلاثا": "tue",
+  "الأربعاء": "wed",
+  "الاربعاء": "wed",
+  "الخميس": "thu",
+  "الجمعة": "fri",
+  "الجمعه": "fri",
+  sat: "sat",
+  sun: "sun",
+  mon: "mon",
+  tue: "tue",
+  wed: "wed",
+  wen: "wed",
+  thu: "thu",
+  fri: "fri",
+  saturday: "sat",
+  sunday: "sun",
+  monday: "mon",
+  tuesday: "tue",
+  wednesday: "wed",
+  thursday: "thu",
+  friday: "fri",
+};
+
 function SessionDays({ days, isMultiTeacher = false }: { days?: GroupSessionDay[]; isMultiTeacher?: boolean }) {
   const t = useTranslations("availableGroups");
+  const tAuth = useTranslations("auth");
 
   if (!days?.length) {
     return <p className="text-sm text-muted-foreground">{t("noSchedule")}</p>;
   }
+
+  const formatDay = (day?: string) => {
+    if (!day) return "";
+    const trimmed = day.trim();
+    const key = DAY_KEY_MAP[trimmed] || DAY_KEY_MAP[trimmed.toLowerCase()];
+    return key ? tAuth(key) : day;
+  };
 
   return (
     <ul className={cn(isMultiTeacher ? "flex flex-col gap-2" : "flex flex-wrap gap-2")}>
@@ -42,7 +80,7 @@ function SessionDays({ days, isMultiTeacher = false }: { days?: GroupSessionDay[
           )}
         >
           <span>
-            {session.day} <span className="text-muted-foreground">·</span>{" "}
+            {formatDay(session.day)} <span className="text-muted-foreground">·</span>{" "}
             <span dir="auto">{session.time}</span>
           </span>
           {isMultiTeacher && session.teacher_name && (

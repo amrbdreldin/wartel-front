@@ -135,7 +135,7 @@ export function GuestJoinForm({
     setFormSuccess(null);
 
     if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !studentTurnstileToken) {
-      setFormError("يرجى إتمام التحقق الأمني أعلاه قبل المتابعة.");
+      setFormError(t("auth.securityCheckRequired"));
       setSubmitting(false);
       return;
     }
@@ -172,7 +172,7 @@ export function GuestJoinForm({
     setFormSuccess(null);
 
     if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !parentTurnstileToken) {
-      setFormError("يرجى إتمام التحقق الأمني أعلاه قبل المتابعة.");
+      setFormError(t("auth.securityCheckRequired"));
       setSubmitting(false);
       return;
     }

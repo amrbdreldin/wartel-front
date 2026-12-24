@@ -144,9 +144,9 @@ export function NotificationsView({ showTelegramSync = false }: NotificationsVie
 
       if (diffHrs < 1) {
         const mins = Math.floor(diffMs / (1000 * 60));
-        return mins <= 1 ? t("student.timeOneHour") : `${mins} د`;
+        return mins <= 1 ? t("student.timeOneHour") : `${mins} ${t("notifications.minuteShort")}`;
       } else if (diffHrs < 24) {
-        return `${diffHrs} س`;
+        return `${diffHrs} ${t("notifications.hourShort")}`;
       } else if (diffHrs < 48) {
         return t("student.timeYesterday");
       } else {
@@ -494,7 +494,7 @@ export function NotificationsView({ showTelegramSync = false }: NotificationsVie
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={notif.image_url}
-                            alt={notif.title || "صورة الإشعار"}
+                            alt={notif.title || t("notifications.imageAlt")}
                             className="w-full h-40 sm:h-48 object-cover transition-transform duration-300 group-hover/notif-img:scale-105"
                             loading="lazy"
                           />

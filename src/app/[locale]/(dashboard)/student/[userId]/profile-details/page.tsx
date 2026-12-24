@@ -370,7 +370,7 @@ export default function StudentProfileDetailsPage() {
           >
             <div className="w-24 h-24 md:w-28 md:h-28 bg-white flex items-center justify-center text-teal-950 text-4xl font-black relative">
               {!avatar ? (
-                <span>{profile.full_name?.charAt(0) || "م"}</span>
+                <span>{profile.full_name?.charAt(0) || "U"}</span>
               ) : (
                 <Image 
                   fill

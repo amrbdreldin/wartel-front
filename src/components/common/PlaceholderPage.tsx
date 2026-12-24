@@ -27,7 +27,7 @@ export function PlaceholderPage({ titleKey }: PlaceholderPageProps) {
             {t("common.comingSoon")}
           </h2>
           <p className="text-sm text-muted-foreground max-w-md">
-            هذه الصفحة قيد التطوير وستكون متاحة قريبًا
+            {t("common.comingSoonDesc")}
           </p>
         </CardContent>
       </Card>

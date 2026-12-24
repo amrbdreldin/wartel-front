@@ -108,7 +108,7 @@ export function LoginAsChildModal({
 
   if (!child) return null;
 
-  const initial = child.name?.trim().charAt(0) || "ط";
+  const initial = child.name?.trim().charAt(0) || (isRTL ? "ط" : "S");
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && !isPending && onClose()}>

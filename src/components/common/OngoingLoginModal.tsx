@@ -56,7 +56,7 @@ export function OngoingLoginModal({ isOpen, requiredRole }: OngoingLoginModalPro
     { setSubmitting }: { setSubmitting: (isSubmitting: boolean) => void }
   ) => {
     if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken) {
-      toast.error("يرجى إتمام التحقق الأمني أعلاه قبل المتابعة.");
+      toast.error(t("auth.securityCheckRequired"));
       setSubmitting(false);
       return;
     }

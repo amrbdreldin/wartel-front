@@ -50,7 +50,7 @@ export default function InstructionsPage() {
             {t("auth.registerWelcome")}
           </h1>
           <p className="text-white/80 text-lg max-w-2xl mx-auto leading-relaxed">
-            نسعد بانضمامكِ إلينا في رحلة حفظ كتاب الله. يرجى قراءة التعليمات والضوابط التالية بعناية قبل البدء في عملية التسجيل.
+            {t("auth.instructionsPageSubtitle")}
           </p>
         </div>
 

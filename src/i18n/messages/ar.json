@@ -81,7 +81,9 @@
     "backToTeacher": "العودة لحساب الأستاذ/ة",
     "returnToTeacherSuccess": "تمت العودة لحساب الأستاذ/ة بنجاح",
     "returnToParentSuccess": "تمت العودة لحساب ولي الأمر بنجاح",
-    "switchToStudent": "التبديل لطالب/ة"
+    "switchToStudent": "التبديل لطالب/ة",
+    "comingSoonDesc": "هذه الصفحة قيد التطوير وستكون متاحة قريبًا",
+    "notFoundDesc": "الصفحة غير موجودة"
   },
   "auth": {
     "login": "تسجيل الدخول",
@@ -293,7 +295,12 @@
     "telegramOpenButton": "فتح تيليجرام والبدء (Start)",
     "telegramCopyLink": "نسخ الرابط",
     "telegramCopied": "تم نسخ رابط التيليجرام بنجاح!",
-    "telegramWarning": "تنبيه هام: لن تصلك النتيجة إلا بعد الضغط على «ابدأ / Start» داخل محادثة البوت."
+    "telegramWarning": "تنبيه هام: لن تصلك النتيجة إلا بعد الضغط على «ابدأ / Start» داخل محادثة البوت.",
+    "الثلاثا": "الثلاثاء",
+    "securityCheckRequired": "يرجى إتمام التحقق الأمني أعلاه قبل المتابعة.",
+    "surahMuzzammilRef": "سورة المزمل - آية ٤",
+    "brandWordmark": "وَرَتِّلْ",
+    "instructionsPageSubtitle": "نسعد بانضمامكِ إلينا في رحلة حفظ كتاب الله. يرجى قراءة التعليمات والضوابط التالية بعناية قبل البدء في عملية التسجيل."
   },
   "student": {
     "group": "الحلقة",
@@ -1647,7 +1654,10 @@
     "close": "إغلاق",
     "pageTitle": "الإشعارات",
     "pageSubtitle": "كل الإشعارات والتنبيهات المرسلة إليكِ من الإدارة",
-    "viewAll": "عرض كل الإشعارات"
+    "viewAll": "عرض كل الإشعارات",
+    "minuteShort": "د",
+    "hourShort": "س",
+    "imageAlt": "صورة الإشعار"
   },
   "unread": "{count} غير مقروء",
   "warningsTable": {

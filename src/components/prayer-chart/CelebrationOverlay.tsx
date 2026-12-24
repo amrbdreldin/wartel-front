@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { useLocale } from "next-intl";
 import { Sparkles, Trophy, X } from "lucide-react";
 import type { CelebrationType } from "./prayerSound";
 
@@ -33,7 +34,7 @@ const CONFETTI_COLORS = [
   "#22D3EE",
 ];
 
-const ENCOURAGEMENTS: Record<
+const ENCOURAGEMENTS_AR: Record<
   Exclude<CelebrationType, "grand_daily">,
   { emoji: string; title: string; subtitle: string; gradient: string }
 > = {
@@ -63,6 +64,36 @@ const ENCOURAGEMENTS: Record<
   },
 };
 
+const ENCOURAGEMENTS_EN: Record<
+  Exclude<CelebrationType, "grand_daily">,
+  { emoji: string; title: string; subtitle: string; gradient: string }
+> = {
+  balloons_applause: {
+    emoji: "🎈👏",
+    title: "Great job, champion!",
+    subtitle: "Cheers and joyful balloons for your prayer",
+    gradient: "from-teal-600 via-emerald-500 to-cyan-500",
+  },
+  fireworks_cheer: {
+    emoji: "🎆✨",
+    title: "MashaAllah!",
+    subtitle: "Fireworks celebrating today's prayer",
+    gradient: "from-amber-500 via-orange-500 to-rose-500",
+  },
+  stars_chime: {
+    emoji: "⭐🌙",
+    title: "May Allah bless you!",
+    subtitle: "A shiny new star lights up your chart",
+    gradient: "from-sky-600 via-teal-500 to-amber-500",
+  },
+  confetti_fanfare: {
+    emoji: "🎉🥳",
+    title: "Awesome! Allah loves you",
+    subtitle: "Keep going, Baraem Wartel star",
+    gradient: "from-purple-600 via-pink-500 to-amber-400",
+  },
+};
+
 function seededRandom(seed: number) {
   let s = seed;
   return () => {
@@ -78,6 +109,7 @@ export function CelebrationOverlay({
   childName,
   onDismiss,
 }: CelebrationOverlayProps) {
+  const isAr = useLocale() === "ar";
   const isGrand = type === "grand_daily";
 
   // Auto-dismiss regular celebrations after 3.2 seconds
@@ -165,7 +197,7 @@ export function CelebrationOverlay({
 
   if (!type) return null;
 
-  const info = !isGrand ? ENCOURAGEMENTS[type] : null;
+  const info = !isGrand ? (isAr ? ENCOURAGEMENTS_AR : ENCOURAGEMENTS_EN)[type] : null;
   const showBalloons = type === "balloons_applause" || isGrand;
   const showFireworks = type === "fireworks_cheer" || isGrand;
   const showStars = type === "stars_chime" || isGrand;
@@ -395,7 +427,7 @@ export function CelebrationOverlay({
             <button
               type="button"
               onClick={onDismiss}
-              aria-label="إغلاق"
+              aria-label={isAr ? "إغلاق" : "Close"}
               className="absolute start-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
             >
               <X className="h-5 w-5" />
@@ -410,17 +442,21 @@ export function CelebrationOverlay({
 
             <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-4 py-1 text-xs font-extrabold text-teal-700 ring-1 ring-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:ring-teal-800">
               <Sparkles className="h-3.5 w-3.5" />
-              بطل الصلاة اليوم
+              {isAr ? "بطل الصلاة اليوم" : "Prayer Champion Today"}
             </div>
 
             <h2 className="text-2xl font-black text-slate-900 sm:text-3xl dark:text-white">
-              ما شاء الله تبارك الله! 🏆
+              {isAr ? "ما شاء الله تبارك الله! 🏆" : "MashaAllah TabarakAllah! 🏆"}
             </h2>
 
             <p className="mt-2 text-base font-bold text-teal-700 sm:text-lg dark:text-teal-300">
               {childName?.trim()
-                ? `يا ${childName.trim()}، أتممت صلوات اليوم كلها بنجاح! 🎉`
-                : "أتممت جميع صلوات اليوم الخمس بنجاح! 🎉"}
+                ? isAr
+                  ? `يا ${childName.trim()}، أتممت صلوات اليوم كلها بنجاح! 🎉`
+                  : `${childName.trim()}, you completed all of today's prayers! 🎉`
+                : isAr
+                  ? "أتممت جميع صلوات اليوم الخمس بنجاح! 🎉"
+                  : "You completed all five prayers today! 🎉"}
             </p>
 
             <div className="my-4 flex items-center gap-1.5 text-2xl">
@@ -432,7 +468,9 @@ export function CelebrationOverlay({
             </div>
 
             <p className="mb-5 rounded-2xl bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800/60">
-              «أصلي حباً في الله فنحن قوم نثق في الله»
+              {isAr
+                ? "«أصلي حباً في الله فنحن قوم نثق في الله»"
+                : '"I pray out of love for Allah, for we are people who trust in Allah"'}
             </p>
 
             <button
@@ -440,7 +478,7 @@ export function CelebrationOverlay({
               onClick={onDismiss}
               className="min-h-[48px] w-full rounded-2xl bg-gradient-to-l from-teal-600 to-cyan-600 px-6 py-3 text-base font-black text-white shadow-md transition hover:brightness-105 active:scale-[0.98]"
             >
-              الحمد لله 🌟 أكمل التحدي
+              {isAr ? "الحمد لله 🌟 أكمل التحدي" : "Alhamdulillah 🌟 Keep going"}
             </button>
           </div>
         </div>

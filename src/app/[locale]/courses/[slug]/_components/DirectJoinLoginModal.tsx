@@ -81,7 +81,7 @@ export function DirectJoinLoginModal({
     setFormSuccess(null);
 
     if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken) {
-      setFormError("يرجى إتمام التحقق الأمني أعلاه قبل المتابعة.");
+      setFormError(t("auth.securityCheckRequired"));
       setSubmitting(false);
       return;
     }

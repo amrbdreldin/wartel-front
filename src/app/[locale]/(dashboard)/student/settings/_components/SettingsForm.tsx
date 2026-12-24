@@ -81,7 +81,7 @@ export function SettingsForm() {
           <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
             <div className="w-32 h-32 md:w-36 md:h-36 rounded-full bg-white flex items-center justify-center text-primary text-5xl font-black border-4 border-white shadow-xl overflow-hidden relative">
               {!avatar ? (
-                <span>{user?.full_name?.charAt(0) || "م"}</span>
+                <span>{user?.full_name?.charAt(0) || "U"}</span>
               ) : (
                 <Image 
                   fill

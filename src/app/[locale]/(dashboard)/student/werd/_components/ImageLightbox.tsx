@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 
 interface ImageLightboxProps {
@@ -11,6 +12,7 @@ interface ImageLightboxProps {
 }
 
 export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
+  const tCommon = useTranslations("common");
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -27,12 +29,12 @@ export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={alt || "الصورة"}
+      aria-label={alt || "Image"}
     >
       <button
         onClick={onClose}
         className="absolute top-4 end-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-        aria-label="إغلاق"
+        aria-label={tCommon("close")}
       >
         <X className="w-6 h-6" />
       </button>

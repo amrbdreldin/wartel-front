@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { BookOpen, GraduationCap, Calendar, Clock, Check, Users, Layers, CheckCircle2 } from "lucide-react";
 import type { DirectJoinGroup } from "@/services/group.service";
 import { cn } from "@/lib/utils";
+import { formatRoleLabel } from "@/utils/role";
 
 // ============================================================
 // GroupInfoCard – Displays group/track details and group selection
@@ -22,6 +23,7 @@ export function GroupInfoCard({
   onSelectGroup,
 }: GroupInfoCardProps) {
   const t = useTranslations("directJoin");
+  const locale = useLocale();
   const optionRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   const selectedGroup =
@@ -187,7 +189,7 @@ export function GroupInfoCard({
                           key={role.id}
                           className="inline-flex items-center px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground text-[10px] font-semibold"
                         >
-                          {role.name}
+                          {formatRoleLabel(role, locale)}
                         </span>
                       ))}
                     </div>
@@ -294,7 +296,7 @@ export function GroupInfoCard({
                     key={role.id}
                     className="inline-flex items-center px-2.5 py-1 rounded-md bg-secondary text-secondary-foreground text-xs font-semibold"
                   >
-                    {role.name}
+                    {formatRoleLabel(role, locale)}
                   </span>
                 ))}
               </div>

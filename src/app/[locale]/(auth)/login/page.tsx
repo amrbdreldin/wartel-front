@@ -47,15 +47,15 @@ export default function LoginPage() {
 
           <div className="mt-12 grid grid-cols-3 gap-6">
             <div className="text-center">
-              <p className="text-3xl font-bold">٥٠٠٠+</p>
+              <p className="text-3xl font-bold">{locale === "ar" ? "٥٠٠٠+" : "5000+"}</p>
               <p className="text-xs opacity-70 mt-1">{t("auth.studentRole")}</p>
             </div>
             <div className="text-center">
-              <p className="text-3xl font-bold">٢٥٠+</p>
+              <p className="text-3xl font-bold">{locale === "ar" ? "٢٥٠+" : "250+"}</p>
               <p className="text-xs opacity-70 mt-1">{t("auth.teacherRole")}</p>
             </div>
             <div className="text-center">
-              <p className="text-3xl font-bold">٥٠+</p>
+              <p className="text-3xl font-bold">{locale === "ar" ? "٥٠+" : "50+"}</p>
               <p className="text-xs opacity-70 mt-1">{t("auth.circleRole")}</p>
             </div>
           </div>

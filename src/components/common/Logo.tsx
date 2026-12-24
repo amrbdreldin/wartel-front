@@ -58,7 +58,7 @@ export function Logo({ className, showText = true, size = "md", compactOnMobile 
             compactOnMobile && size === "md" ? "text-base sm:text-xl" : textSizeMap[size]
           )}
         >
-           أكاديمية ورتل
+           {locale === "ar" ? "أكاديمية ورتل" : "Wartel Academy"}
         </span>
       )}
     </Link>

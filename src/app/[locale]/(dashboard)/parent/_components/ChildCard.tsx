@@ -27,7 +27,7 @@ export function ChildCard({
   getEnrollmentTypeLabel,
 }: ChildCardProps) {
   const t = useTranslations("parent");
-  const initial = child.name?.trim().charAt(0) || "ط";
+  const initial = child.name?.trim().charAt(0) || "S";
   const enrollmentLabel = getEnrollmentTypeLabel(child.enrollment_type);
 
   return (

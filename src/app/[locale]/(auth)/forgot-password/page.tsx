@@ -1,12 +1,14 @@
 "use client";
 
 import { ForgotPasswordForm } from "./_components/ForgotPasswordForm";
+import { useTranslations } from "next-intl";
 
 // ============================================================
 // Forgot Password Page – layout shell only
 // ============================================================
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations("auth");
   return (
     <div className="relative flex min-h-screen overflow-hidden pt-16">
       {/* ── Left Decorative Panel ──── */}
@@ -22,11 +24,11 @@ export default function ForgotPasswordPage() {
         <div className="absolute -bottom-1/4 -right-1/4 w-full h-full rounded-full bg-black/20 blur-[80px] animate-pulse-slow delay-2000" />
 
         <div className="relative z-10 px-12 text-center text-white max-w-lg">
-          <p className="text-lg mb-8 opacity-80 font-arabic">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+          <p className="text-lg mb-8 opacity-80 font-arabic">{t("basmalah")}</p>
           <blockquote className="text-3xl font-bold leading-relaxed mb-6 font-arabic">
             وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا
           </blockquote>
-          <p className="text-sm opacity-70 mb-10">سورة المزمل - آية ٤</p>
+          <p className="text-sm opacity-70 mb-10">{t("surahMuzzammilRef")}</p>
 
           <div className="flex items-center justify-center gap-4 mb-10">
             <div className="h-px w-16 bg-white/30" />
@@ -38,8 +40,8 @@ export default function ForgotPasswordPage() {
             {/* KeyRound icon rendered via SVG to avoid extra import in shell */}
             <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white/80"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
           </div>
-          <h1 className="text-3xl font-bold mb-3">استعادة كلمة المرور</h1>
-          <p className="text-base opacity-80 leading-relaxed">أدخلي رقم هاتفك لإرسال رمز التحقق</p>
+          <h1 className="text-3xl font-bold mb-3">{t("forgotPasswordTitle")}</h1>
+          <p className="text-base opacity-80 leading-relaxed">{t("forgotPasswordPhoneDesc")}</p>
         </div>
       </div>
 
@@ -47,7 +49,7 @@ export default function ForgotPasswordPage() {
       <div className="flex flex-1 flex-col items-center justify-center px-4 py-8 sm:px-8 lg:px-12">
         {/* Mobile header */}
         <div className="lg:hidden text-center mb-8">
-          <p className="text-sm text-primary/60 font-arabic mb-2">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+          <p className="text-sm text-primary/60 font-arabic mb-2">{t("basmalah")}</p>
           <div className="flex items-center justify-center gap-3 mb-3">
             <div className="h-px w-10 bg-primary/20" />
             <div className="h-1.5 w-1.5 rotate-45 bg-primary/30" />
@@ -58,7 +60,7 @@ export default function ForgotPasswordPage() {
         <ForgotPasswordForm />
 
         <p className="mt-8 text-xs text-muted-foreground text-center">
-          جميع الحقوق محفوظة © أكاديمية ورتل {new Date().getFullYear()}
+          {t("copyright", { year: new Date().getFullYear() })}
         </p>
       </div>
 
